@@ -63,13 +63,13 @@ const CHANNEL_LABELS = ['Hue', 'Saturation', 'Lightness'] as const
  * these, so the content pane only ever shows one category at a time
  * instead of one long undifferentiated scrolling list. */
 const CATEGORIES: Array<{ id: string; label: string; icon: LucideIcon }> = [
-  { id: 'appearance', label: 'Appearance', icon: Palette },
-  { id: 'app', label: 'App', icon: SettingsIcon },
+  { id: 'appearance', label: 'Look & themes', icon: Palette },
+  { id: 'app', label: 'Updates & about', icon: SettingsIcon },
   { id: 'controller', label: 'Controller', icon: Gamepad2 },
-  { id: 'steam', label: 'Steam', icon: Link2 },
-  { id: 'plugins', label: 'Plugins', icon: Puzzle },
-  { id: 'streaming', label: 'Streaming', icon: MonitorPlay },
-  { id: 'phone', label: 'Phone Link', icon: Smartphone },
+  { id: 'steam', label: 'Games & Steam', icon: Link2 },
+  { id: 'plugins', label: 'Addons', icon: Puzzle },
+  { id: 'streaming', label: 'Movies & TV', icon: MonitorPlay },
+  { id: 'phone', label: 'Phone & devices', icon: Smartphone },
   { id: 'ratings', label: 'Ratings', icon: Star }
 ]
 

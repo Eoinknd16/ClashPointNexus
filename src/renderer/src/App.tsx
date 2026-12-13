@@ -16,6 +16,7 @@ import { ArcadeScreen } from './screens/ArcadeScreen'
 import { LibraryScreen } from './screens/LibraryScreen'
 import { StoreScreen } from './screens/StoreScreen'
 import { DevicesScreen } from './screens/DevicesScreen'
+import { LiveTvScreen } from './screens/LiveTvScreen'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { QuickMenu } from './components/QuickMenu'
 import { CrashToast } from './components/CrashToast'
@@ -43,6 +44,8 @@ function renderScreen(screen: ScreenId): JSX.Element {
       return <StoreScreen />
     case 'devices':
       return <DevicesScreen />
+    case 'live':
+      return <LiveTvScreen />
     default:
       return <NexusHome />
   }
