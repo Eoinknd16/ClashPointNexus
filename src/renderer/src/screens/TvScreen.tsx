@@ -1909,8 +1909,22 @@ export function TvScreen(): JSX.Element {
     return first ? `Play S${first.season}E${first.episode}` : 'Play'
   })()
 
+  // Episodes before the one you're on count as watched; the one you're on shows how far in you are.
+  function episodeWatched(ep: EpisodeItem): boolean {
+    if (progress?.type !== 'series' || progress.season == null || progress.episode == null) return false
+    if (ep.season === 0) return false
+    if (ep.season !== progress.season) return ep.season < progress.season
+    if (ep.episode < progress.episode) return true
+    const p = progress as WatchProgress
+    return ep.episode === p.episode && p.positionSeconds > 5 && !isResumable(p)
+  }
+  function episodeFraction(ep: EpisodeItem): number {
+    if (!isResumable(progress) || progress.season !== ep.season || progress.episode !== ep.episode) return 0
+    return progress.durationSeconds ? Math.min(1, progress.positionSeconds / progress.durationSeconds) : 0
+  }
+
   return (
-    <SectionShell active="tv">
+    <SectionShell active="tv" backdrop={selectedItem ? (extendedMeta?.background ?? null) : undefined}>
       <div className="relative flex h-full">
       <motion.div layout className="flex flex-1 flex-col gap-6 overflow-hidden">
         {(inEpisodesView || zone === 'myTvHome') && (
@@ -1929,7 +1943,35 @@ export function TvScreen(): JSX.Element {
         )}
 
         {inEpisodesView ? (
-          <>
+          <div className="flex min-h-0 flex-1 gap-10">
+            {/* Left: the title over its backdrop, as on the TVs and phone. */}
+            <div className="nx-rise flex w-[40%] shrink-0 flex-col justify-end gap-3 pb-6">
+              <span className="text-sm text-white/70">
+                {[
+                  extendedMeta?.imdbRating ? `IMDb ${extendedMeta.imdbRating}` : null,
+                  selectedItem?.year ?? null,
+                  selectedItem?.genres?.slice(0, 2).join(' / ') || null,
+                  seasonsList.filter((x) => x > 0).length
+                    ? `${seasonsList.filter((x) => x > 0).length} season${seasonsList.filter((x) => x > 0).length === 1 ? '' : 's'}`
+                    : null
+                ]
+                  .filter(Boolean)
+                  .join('  ·  ')}
+              </span>
+              {selectedItem?.description && (
+                <p className="line-clamp-4 text-base leading-relaxed text-white/80">{selectedItem.description}</p>
+              )}
+              {(extendedMeta?.cast?.length || extendedMeta?.director?.length) ? (
+                <p className="line-clamp-2 text-sm text-white/55">
+                  {extendedMeta?.cast?.length ? `Starring ${extendedMeta.cast.slice(0, 3).join(', ')}` : ''}
+                  {extendedMeta?.cast?.length && extendedMeta?.director?.length ? '  ·  ' : ''}
+                  {extendedMeta?.director?.length ? `Created by ${extendedMeta.director.slice(0, 2).join(', ')}` : ''}
+                </p>
+              ) : null}
+            </div>
+
+            {/* Right: seasons and episodes. */}
+            <div className="flex min-w-0 flex-1 flex-col gap-4 rounded-3xl bg-black/55 p-6 ring-1 ring-white/10 backdrop-blur-md">
             <div className="flex gap-3 overflow-x-hidden p-1">
               {seasonsList.map((s, i) => (
                 <div
@@ -1978,18 +2020,36 @@ export function TvScreen(): JSX.Element {
                       progress.episode === ep.episode && <Play className="h-3 w-3" fill="currentColor" />}
                     E{ep.episode}
                   </span>
-                  <CardArt
-                    item={{ id: ep.id, title: ep.name, imageUrl: ep.thumbnail ?? undefined, icon: Film }}
-                    className="h-16 w-28 shrink-0 rounded-lg"
-                  />
+                  <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-lg">
+                    <CardArt
+                      item={{ id: ep.id, title: ep.name, imageUrl: ep.thumbnail ?? undefined, icon: Film }}
+                      className="h-16 w-28 rounded-lg"
+                    />
+                    {episodeWatched(ep) && (
+                      <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent">
+                        <Check className="h-3 w-3" strokeWidth={3} />
+                      </span>
+                    )}
+                    {episodeFraction(ep) > 0 && (
+                      <span className="absolute inset-x-0 bottom-0 h-1 bg-white/25">
+                        <span className="block h-1 bg-accent" style={{ width: `${episodeFraction(ep) * 100}%` }} />
+                      </span>
+                    )}
+                  </div>
                   <div className="flex flex-1 flex-col overflow-hidden">
                     <span className="truncate font-medium">{ep.name}</span>
+                    {ep.released && (
+                      <span className="text-xs text-white/45">
+                        {new Date(ep.released).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </span>
+                    )}
                     {ep.overview && <span className="line-clamp-2 text-xs text-muted">{ep.overview}</span>}
                   </div>
                 </div>
               ))}
             </div>
-          </>
+            </div>
+          </div>
         ) : (
           <>
             <div className="flex gap-3">
@@ -2087,7 +2147,7 @@ export function TvScreen(): JSX.Element {
       </motion.div>
 
       <AnimatePresence mode="popLayout">
-        {selectedItem && selectedCard && (
+        {selectedItem && selectedCard && !inEpisodesView && (
           <motion.div
             key="detail"
             layout

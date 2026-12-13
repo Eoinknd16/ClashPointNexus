@@ -83,6 +83,7 @@ export async function getExtendedMeta(type: CatalogType, id: string): Promise<Ex
   }
 
   return {
+    background: meta.background,
     cast: meta.cast,
     director: meta.director,
     runtime: meta.runtime,

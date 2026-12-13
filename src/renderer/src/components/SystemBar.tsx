@@ -13,6 +13,7 @@ export interface Section {
 export const SECTIONS: Section[] = [
   { id: 'home', label: 'Home' },
   { id: 'tv', label: 'Movies & TV' },
+  { id: 'live', label: 'Live TV' },
   { id: 'games', label: 'Games' },
   { id: 'apps', label: 'Apps' },
   { id: 'library', label: 'Library' },
