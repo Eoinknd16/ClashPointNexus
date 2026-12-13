@@ -1,7 +1,7 @@
 import type { AppEntry } from './appsTypes'
 import type { DirectoryListing, FileEntry } from './filesystemTypes'
 import type { GlobalInputStatus } from './globalInputTypes'
-import type { ContinueSuggestion, HomeLibraryStats } from './homeTypes'
+import type { ContinueSuggestion, HomeFeed, HomeLibraryStats } from './homeTypes'
 import type { RemoteCastPayload, RemotePairRequest, RemotePairingInfo, WolSetupResult, WolStatus } from './remoteTypes'
 import type { LibraryEntry } from './libraryTypes'
 import type { MediaInfo } from './playerConstants'
@@ -213,6 +213,10 @@ export interface LauncherApi {
   home: {
     getContinueSuggestion: () => Promise<ContinueSuggestion | null>
     getLibraryStats: () => Promise<HomeLibraryStats>
+    /** Rows for the new Home (continue watching, games, library). */
+    getFeed: () => Promise<HomeFeed>
+    /** The last feed built this session, or null -- for an instant repaint. */
+    getCachedFeed: () => Promise<HomeFeed | null>
   }
   /** The user-built custom TV homepage (see shared/tvHomeTypes.ts) — pages
    * of rows/cards the user assembles themselves, resolved server-side into

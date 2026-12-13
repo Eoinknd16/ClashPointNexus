@@ -106,7 +106,9 @@ const api: LauncherApi = {
   },
   home: {
     getContinueSuggestion: () => ipcRenderer.invoke('home:getContinueSuggestion'),
-    getLibraryStats: () => ipcRenderer.invoke('home:getLibraryStats')
+    getLibraryStats: () => ipcRenderer.invoke('home:getLibraryStats'),
+    getFeed: () => ipcRenderer.invoke('home:getFeed'),
+    getCachedFeed: () => ipcRenderer.invoke('home:getCachedFeed')
   },
   tvHome: {
     getConfig: () => ipcRenderer.invoke('tvHome:getConfig'),
