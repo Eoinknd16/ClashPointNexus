@@ -106,7 +106,9 @@ const api: LauncherApi = {
   },
   home: {
     getContinueSuggestion: () => ipcRenderer.invoke('home:getContinueSuggestion'),
-    getLibraryStats: () => ipcRenderer.invoke('home:getLibraryStats')
+    getLibraryStats: () => ipcRenderer.invoke('home:getLibraryStats'),
+    getFeed: () => ipcRenderer.invoke('home:getFeed'),
+    getCachedFeed: () => ipcRenderer.invoke('home:getCachedFeed')
   },
   tvHome: {
     getConfig: () => ipcRenderer.invoke('tvHome:getConfig'),
@@ -191,6 +193,11 @@ const api: LauncherApi = {
       const listener = (_event: Electron.IpcRendererEvent, screen: Parameters<typeof callback>[0]): void => callback(screen)
       ipcRenderer.on('remote:screen', listener)
       return () => ipcRenderer.removeListener('remote:screen', listener)
+    },
+    onOpenUrl: (callback) => {
+      const listener = (_event: Electron.IpcRendererEvent, url: string): void => callback(url)
+      ipcRenderer.on('remote:openUrl', listener)
+      return () => ipcRenderer.removeListener('remote:openUrl', listener)
     },
     onCast: (callback) => {
       const listener = (_event: Electron.IpcRendererEvent, payload: Parameters<typeof callback>[0]): void => callback(payload)
