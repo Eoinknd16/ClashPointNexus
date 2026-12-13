@@ -22,7 +22,7 @@ export function BackButton({ onClick, label = 'Back', className = '' }: BackButt
     <button
       type="button"
       onClick={onClick}
-      className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-control bg-surface/70 px-4 py-2 text-sm font-medium text-muted ring-1 ring-white/10 backdrop-blur-md transition-colors hover:bg-surface-hover hover:text-white ${className}`}
+      className={`flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-white/[0.08] px-4 text-sm font-semibold text-white/80 ring-1 ring-white/10 transition-all hover:-translate-y-0.5 hover:bg-white/[0.14] hover:text-white ${className}`}
     >
       <ArrowLeft className="h-4 w-4" />
       {label}
@@ -44,7 +44,7 @@ export function CloseButton({
       type="button"
       onClick={onClick}
       aria-label="Close"
-      className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-control bg-surface-hover text-muted transition-colors hover:bg-surface-hi hover:text-white ${className}`}
+      className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/[0.08] text-white/80 ring-1 ring-white/10 transition-colors hover:bg-white/[0.14] hover:text-white ${className}`}
     >
       <X className="h-4 w-4" />
     </button>

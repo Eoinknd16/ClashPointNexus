@@ -1,3 +1,4 @@
+import { SectionShell } from '../components/SectionShell'
 import { useEffect, useRef, useState } from 'react'
 import type { WebviewTag } from 'electron'
 import { ChevronLeft, ChevronRight, FolderOpen, Palette, Puzzle, RefreshCw, RotateCw, ShoppingCart } from 'lucide-react'
@@ -337,14 +338,11 @@ export function StoreScreen(): JSX.Element {
   }
 
   return (
-    <div className="flex h-screen flex-col gap-6 bg-bg px-10 py-8">
-      <header className="flex items-center gap-4">
-        <BackButton label="Home" onClick={goHome} />
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Store</h1>
-          <p className="text-sm text-muted">Buy games, and discover community themes to install.</p>
-        </div>
-      </header>
+    <SectionShell active="store">
+      <div className="flex h-full flex-col gap-6">
+      <p className="text-sm text-white/50">
+        Games from Steam, and themes and addons for every Nexus. Everything listed here has been reviewed by ClashPoint.
+      </p>
 
       <div className="flex flex-1 flex-col gap-8 overflow-y-auto p-[var(--tile-grow-pad)]">
         <div ref={(el) => (rowRefs.current[0] = el)} className="w-96">
@@ -437,5 +435,6 @@ export function StoreScreen(): JSX.Element {
 
       {showPluginStore && <PluginStorePanel onClose={() => setShowPluginStore(false)} />}
     </div>
+    </SectionShell>
   )
 }
