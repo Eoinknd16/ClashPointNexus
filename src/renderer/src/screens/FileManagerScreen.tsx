@@ -1,3 +1,4 @@
+import { SectionShell } from '../components/SectionShell'
 import { useEffect, useRef, useState } from 'react'
 import { File, Folder, MoreVertical } from 'lucide-react'
 import { useNavListener } from '../input/useNavListener'
@@ -445,7 +446,8 @@ export function FileManagerScreen(): JSX.Element {
   const menuOptions = zone === 'contextMenu' ? buildMenuOptions() : []
 
   return (
-    <div className="flex h-screen flex-col gap-4 bg-bg px-10 py-8">
+    <SectionShell active="files">
+      <div className="flex h-full flex-col gap-4">
       <header className="flex items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <BackButton label={isRoot ? 'Home' : 'Up'} onClick={handleBack} />
@@ -545,7 +547,7 @@ export function FileManagerScreen(): JSX.Element {
                 key={option.id}
                 onClick={() => void runMenuAction(option.id)}
                 className={`cursor-pointer rounded-xl px-5 py-3 font-medium transition-colors ${
-                  menuIndex === i ? 'bg-accent text-white' : 'bg-surface-hi text-muted'
+                  menuIndex === i ? 'bg-white text-black' : 'bg-white/[0.07] text-white/70 hover:text-white'
                 }`}
               >
                 {option.label}
@@ -571,7 +573,7 @@ export function FileManagerScreen(): JSX.Element {
                     else setZone('list')
                   }}
                   className={`flex-1 cursor-pointer rounded-xl px-5 py-3 text-center font-medium transition-colors ${
-                    confirmIndex === i ? 'bg-accent text-white' : 'bg-surface-hi text-muted'
+                    confirmIndex === i ? 'bg-white text-black' : 'bg-white/[0.07] text-white/70 hover:text-white'
                   }`}
                 >
                   {label}
@@ -604,5 +606,6 @@ export function FileManagerScreen(): JSX.Element {
         />
       )}
     </div>
+    </SectionShell>
   )
 }
