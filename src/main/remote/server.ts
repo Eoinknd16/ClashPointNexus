@@ -17,6 +17,7 @@ import {
   type RemotePairingInfo
 } from '@shared/remoteTypes'
 import { appendLog } from '../logging/service'
+import { addPlaylist } from '../iptv/service'
 import { loadStremioConfig } from '../stremio/config'
 import { ensureStremioServer, localStreamUrl } from '../stremio/server'
 
@@ -46,7 +47,7 @@ const NAV_ACTIONS = new Set([
   'up', 'down', 'left', 'right', 'confirm', 'back', 'menu', 'prevStream', 'nextStream',
   'volumeDown', 'volumeUp', 'toggleSubtitles', 'skipNext', 'search', 'contextMenu', 'quickMenu'
 ])
-const SCREENS = new Set(['home', 'games', 'tv', 'browse', 'files', 'apps', 'settings', 'library', 'store'])
+const SCREENS = new Set(['home', 'games', 'tv', 'browse', 'files', 'apps', 'settings', 'library', 'store', 'live', 'devices'])
 
 interface StoredDevice extends RemoteDevice {
   token: string
@@ -340,6 +341,17 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     bringToFront()
     appendLog('info', `[remote] open-url from phone: ${url.slice(0, 120)}`)
     return sendJson(res, 200, { ok: send('remote:openUrl', url) })
+  }
+
+  // From the phone's Live TV editor ("Send to PC"): add or update an M3U playlist.
+  if (req.method === 'POST' && path === '/api/iptv-add') {
+    const b = await readJsonBody(req)
+    const url = str(b.url)
+    if (!url || !/^https?:\/\//i.test(url) || url.length > 4000) return sendJson(res, 400, { ok: false, error: 'Not a playlist link' })
+    const groups = Array.isArray(b.groups) ? (b.groups as unknown[]).map(String) : undefined
+    addPlaylist({ url, name: str(b.name) || undefined, epg: str(b.epg) || undefined, groups })
+    appendLog('info', '[remote] Live TV playlist added from phone')
+    return sendJson(res, 200, { ok: true })
   }
 
   if (req.method === 'POST' && path === '/api/screen') {

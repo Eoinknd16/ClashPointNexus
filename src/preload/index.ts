@@ -104,6 +104,12 @@ const api: LauncherApi = {
   weather: {
     get: () => ipcRenderer.invoke('weather:get')
   },
+  iptv: {
+    getPlaylists: () => ipcRenderer.invoke('iptv:getPlaylists'),
+    savePlaylists: (list) => ipcRenderer.invoke('iptv:savePlaylists', list),
+    addPlaylist: (p) => ipcRenderer.invoke('iptv:addPlaylist', p),
+    getData: (force) => ipcRenderer.invoke('iptv:getData', force)
+  },
   home: {
     getContinueSuggestion: () => ipcRenderer.invoke('home:getContinueSuggestion'),
     getLibraryStats: () => ipcRenderer.invoke('home:getLibraryStats'),

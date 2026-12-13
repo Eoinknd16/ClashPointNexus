@@ -2,6 +2,7 @@ import type { AppEntry } from './appsTypes'
 import type { DirectoryListing, FileEntry } from './filesystemTypes'
 import type { GlobalInputStatus } from './globalInputTypes'
 import type { ContinueSuggestion, HomeFeed, HomeLibraryStats } from './homeTypes'
+import type { IptvData, IptvPlaylist } from './iptvTypes'
 import type { RemoteCastPayload, RemotePairRequest, RemotePairingInfo, WolSetupResult, WolStatus } from './remoteTypes'
 import type { LibraryEntry } from './libraryTypes'
 import type { MediaInfo } from './playerConstants'
@@ -209,6 +210,13 @@ export interface LauncherApi {
   }
   weather: {
     get: () => Promise<WeatherData | null>
+  }
+  /** Live TV: your own M3U playlists and their guide. */
+  iptv: {
+    getPlaylists: () => Promise<IptvPlaylist[]>
+    savePlaylists: (list: IptvPlaylist[]) => Promise<IptvPlaylist[]>
+    addPlaylist: (p: Partial<IptvPlaylist> & { url: string }) => Promise<IptvPlaylist[]>
+    getData: (force?: boolean) => Promise<IptvData>
   }
   home: {
     getContinueSuggestion: () => Promise<ContinueSuggestion | null>

@@ -15,6 +15,7 @@ import {
   stopGlobalInputWatcher
 } from './globalInput/service'
 import { registerHomeIpc } from './home/ipc'
+import { registerIptvIpc } from './iptv/ipc'
 import { registerLibraryIpc } from './library/ipc'
 import { registerLoggingIpc } from './logging/ipc'
 import { appendLog, logSessionStart } from './logging/service'
@@ -143,6 +144,7 @@ app.whenReady().then(async () => {
   registerPowerIpc()
   registerWeatherIpc()
   registerHomeIpc()
+  registerIptvIpc()
   registerSystemIpc()
   registerPluginsIpc()
   registerTvHomeIpc()
