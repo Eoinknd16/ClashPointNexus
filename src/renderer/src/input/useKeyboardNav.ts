@@ -44,6 +44,12 @@ export function useKeyboardNav(): void {
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (isEditableTarget(event.target)) return
 
+      // Ctrl+K: the system-wide search, same as Y/Triangle on a controller.
+      if (event.ctrlKey && (event.key === 'k' || event.key === 'K')) {
+        event.preventDefault()
+        emitNav('search')
+        return
+      }
       const action = KEY_MAP[event.key]
       if (!action) return
       event.preventDefault()

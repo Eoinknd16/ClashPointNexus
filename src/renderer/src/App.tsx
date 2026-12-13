@@ -5,7 +5,7 @@ import { emitNav, subscribeNav, type NavAction } from './input/navBus'
 import { setMouseModeActive } from './input/mouseModeState'
 import { useNavigationStore, type ScreenId } from './state/navigationStore'
 import { useThemeStore } from './state/themeStore'
-import { HomeMenu } from './screens/HomeMenu'
+import { NexusHome } from './screens/NexusHome'
 import { GamesScreen } from './screens/GamesScreen'
 import { TvScreen } from './screens/TvScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
@@ -41,7 +41,7 @@ function renderScreen(screen: ScreenId): JSX.Element {
     case 'store':
       return <StoreScreen />
     default:
-      return <HomeMenu />
+      return <NexusHome />
   }
 }
 
