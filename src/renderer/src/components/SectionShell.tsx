@@ -3,6 +3,7 @@ import { SystemBar, type Section } from './SystemBar'
 import { Backdrop } from './Backdrop'
 import { emitNav } from '../input/navBus'
 import { useNavigationStore, type ScreenId } from '../state/navigationStore'
+import { useThemeStore } from '../state/themeStore'
 
 /**
  * The frame every section sits in: the same dark backdrop with the theme's
@@ -26,6 +27,8 @@ export function SectionShell({
 }): JSX.Element {
   const goTo = useNavigationStore((s) => s.goTo)
   const goHome = useNavigationStore((s) => s.goHome)
+  // Lite themes: plain background colour, no glow, no artwork.
+  const noArt = useThemeStore((st) => !!st.allThemes.find((t) => t.id === st.themeId)?.noArt)
 
   function pick(s: Section): void {
     if (s.id === 'home') goHome()
@@ -33,16 +36,21 @@ export function SectionShell({
   }
 
   return (
-    <div className="relative flex h-screen w-screen flex-col overflow-hidden bg-[#050507] text-white">
-      {backdrop !== undefined && <Backdrop url={backdrop} />}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(1100px 650px at 85% -10%, rgb(var(--color-accent) / 0.22), transparent 62%), radial-gradient(900px 600px at -10% 110%, rgb(var(--color-accent-2) / 0.16), transparent 65%)'
-        }}
-      />
+    <div
+      className={`relative flex h-screen w-screen flex-col overflow-hidden text-white ${noArt ? '' : 'bg-[#050507]'}`}
+      style={noArt ? { background: 'rgb(var(--color-bg))' } : undefined}
+    >
+      {backdrop !== undefined && !noArt && <Backdrop url={backdrop} />}
+      {!noArt && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(1100px 650px at 85% -10%, rgb(var(--color-accent) / 0.22), transparent 62%), radial-gradient(900px 600px at -10% 110%, rgb(var(--color-accent-2) / 0.16), transparent 65%)'
+          }}
+        />
+      )}
       <SystemBar
         active={active}
         focusedTab={null}
