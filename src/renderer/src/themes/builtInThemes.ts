@@ -25,7 +25,7 @@ interface BaseTheme {
 // theme pack's colors run through), so every built-in theme automatically
 // picks up any tweak to that formula instead of needing its derived values
 // hand-updated to match every time.
-// Thirteen themes on every Nexus: Nexus (the default, the new design), Classic, the three Crimsons, their Lite versions
+// Twenty-one themes on every Nexus (the eight premium cinema ones further down): Nexus (the default, the new design), Classic, the three Crimsons, their Lite versions
 // (no background artwork, just the background colour, so they're quicker) and the five below, the same
 // ones the phone and TVs use (github.com/Eoinknd16/ClashPointNexus-Themes). A PC that was on one
 // of the old built-ins (Midnight, Crimson, Emerald, Sunset) falls back to Nexus by itself, since
@@ -151,6 +151,123 @@ const BASE_THEMES: BaseTheme[] = [
       '--color-accent': '229 9 20',
       '--color-accent-2': '178 7 16',
       '--color-muted': '179 179 179'
+    }
+  },
+  // Premium cinema themes (same as the phone and TVs).
+  {
+    id: 'premiere',
+    name: 'Premiere',
+    shell: 'cinema-premiere',
+    vars: {
+      '--color-bg': '0 0 0',
+      '--color-surface': '13 12 10',
+      '--color-surface-hi': '23 21 15',
+      '--color-surface-hover': '23 21 15',
+      '--color-accent': '201 168 106',
+      '--color-accent-2': '140 114 64',
+      '--color-muted': '168 160 144'
+    }
+  },
+  {
+    id: 'obsidian',
+    name: 'Obsidian',
+    shell: 'cinema-obsidian',
+    vars: {
+      '--color-bg': '5 5 7',
+      '--color-surface': '17 17 22',
+      '--color-surface-hi': '26 26 32',
+      '--color-surface-hover': '26 26 32',
+      '--color-accent': '237 237 242',
+      '--color-accent-2': '138 138 255',
+      '--color-muted': '166 166 176'
+    }
+  },
+  {
+    id: 'velvet',
+    name: 'Velvet',
+    shell: 'cinema-velvet',
+    vars: {
+      '--color-bg': '7 1 3',
+      '--color-surface': '22 5 9',
+      '--color-surface-hi': '34 10 16',
+      '--color-surface-hover': '34 10 16',
+      '--color-accent': '232 180 160',
+      '--color-accent-2': '154 42 60',
+      '--color-muted': '184 160 160'
+    }
+  },
+  {
+    id: 'scope',
+    name: 'Scope',
+    shell: 'cinema-scope',
+    vars: {
+      '--color-bg': '2 4 8',
+      '--color-surface': '10 16 24',
+      '--color-surface-hi': '16 24 38',
+      '--color-surface-hover': '16 24 38',
+      '--color-accent': '142 197 255',
+      '--color-accent-2': '58 110 168',
+      '--color-muted': '143 160 184'
+    }
+  },
+  {
+    id: 'marquee',
+    name: 'Marquee',
+    shell: 'marquee',
+    noArt: true,
+    vars: {
+      '--color-bg': '11 26 20',
+      '--color-surface': '16 35 27',
+      '--color-surface-hi': '22 48 36',
+      '--color-surface-hover': '22 48 36',
+      '--color-accent': '216 178 90',
+      '--color-accent-2': '47 107 78',
+      '--color-muted': '168 160 136'
+    }
+  },
+  {
+    id: 'screening-room',
+    name: 'Screening Room',
+    shell: 'screening',
+    noArt: true,
+    vars: {
+      '--color-bg': '5 2 3',
+      '--color-surface': '18 7 8',
+      '--color-surface-hi': '28 11 13',
+      '--color-surface-hover': '28 11 13',
+      '--color-accent': '224 168 106',
+      '--color-accent-2': '122 30 38',
+      '--color-muted': '168 154 144'
+    }
+  },
+  {
+    id: 'collection',
+    name: 'Collection',
+    shell: 'collection',
+    noArt: true,
+    vars: {
+      '--color-bg': '22 19 15',
+      '--color-surface': '32 28 23',
+      '--color-surface-hi': '42 37 32',
+      '--color-surface-hover': '42 37 32',
+      '--color-accent': '179 38 30',
+      '--color-accent-2': '237 230 216',
+      '--color-muted': '168 159 144'
+    }
+  },
+  {
+    id: 'gallery',
+    name: 'Gallery',
+    shell: 'gallery',
+    noArt: true,
+    vars: {
+      '--color-bg': '11 10 10',
+      '--color-surface': '22 20 18',
+      '--color-surface-hi': '32 29 26',
+      '--color-surface-hover': '32 29 26',
+      '--color-accent': '200 176 128',
+      '--color-accent-2': '106 90 64',
+      '--color-muted': '160 152 136'
     }
   },
   {
