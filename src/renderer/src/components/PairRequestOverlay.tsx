@@ -57,7 +57,7 @@ export function PairRequestOverlay(): JSX.Element | null {
         <div className="flex gap-4">
           <button
             onClick={() => answer(true)}
-            className={`rounded-full px-8 py-3 text-lg font-semibold ${choice === 0 ? 'bg-accent text-white ring-2 ring-accent ring-offset-2 ring-offset-bg' : 'bg-white/10'}`}
+            className={`rounded-full px-8 py-3 text-lg font-semibold ${choice === 0 ? 'bg-accent text-white ring-2 ring-white ring-offset-2 ring-offset-black' : 'bg-white/10'}`}
           >
             Allow
           </button>

@@ -1,3 +1,4 @@
+import { SectionShell } from '../components/SectionShell'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Package2, Play, Puzzle, Star, X } from 'lucide-react'
@@ -182,17 +183,12 @@ export function AppsScreen(): JSX.Element {
   const selectedCard = selectedApp ? toCardItem({ kind: 'app', app: selectedApp }) : null
 
   return (
-    <div className="relative flex h-screen bg-bg">
-      <motion.div layout className="flex flex-1 flex-col gap-6 overflow-hidden px-10 py-8">
-        <header className="flex items-center gap-4">
-          <BackButton label="Home" onClick={goHome} />
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">Apps</h1>
-            <p className="text-sm text-muted">
-              Add an app: browse to its .exe in Files, click the left stick, then "Add to App Launcher".
-            </p>
-          </div>
-        </header>
+    <SectionShell active="apps">
+      <div className="relative flex h-full">
+      <motion.div layout className="flex flex-1 flex-col gap-6 overflow-hidden">
+        <p className="text-sm text-white/50">
+          Add an app: browse to its .exe in Files, click the left stick, then "Add to App Launcher".
+        </p>
 
         <div className="grid flex-1 auto-rows-min grid-cols-5 gap-[max(2.5rem,var(--tile-grow-pad))] overflow-y-auto p-[var(--tile-grow-pad)]">
           {cards.length === 0 && <span className="text-muted">No apps registered yet.</span>}
@@ -228,7 +224,7 @@ export function AppsScreen(): JSX.Element {
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: 60, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-            className="shadow-panel relative flex w-[420px] shrink-0 flex-col gap-6 bg-surface p-8"
+            className="relative ml-6 flex w-[420px] shrink-0 flex-col gap-6 rounded-3xl bg-[rgba(14,14,20,0.9)] p-8 ring-1 ring-white/10"
           >
             <CloseButton
               className="absolute right-6 top-6 z-10"
@@ -279,5 +275,6 @@ export function AppsScreen(): JSX.Element {
         />
       )}
     </div>
+    </SectionShell>
   )
 }

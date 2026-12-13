@@ -1,3 +1,4 @@
+import { SectionShell } from '../components/SectionShell'
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Film, Play, Plus, Search, SkipForward, Star, Tv } from 'lucide-react'
@@ -1840,7 +1841,8 @@ export function TvScreen(): JSX.Element {
   if (zone === 'expanded') {
     const row = rows.find((r) => r.key === expandedRowKey)
     return (
-      <div className="relative flex h-screen flex-col gap-6 overflow-hidden bg-bg px-10 py-8">
+      <SectionShell active="tv">
+      <div className="relative flex h-full flex-col gap-6 overflow-hidden">
         <header className="flex items-center gap-4">
           <BackButton onClick={() => setZone('rows')} />
           <h1 className="text-3xl font-bold tracking-tight">
@@ -1888,6 +1890,7 @@ export function TvScreen(): JSX.Element {
         {expandedLoading && <p className="text-center text-sm text-muted">Loading more...</p>}
         <footer className="text-sm text-muted">{message}</footer>
       </div>
+    </SectionShell>
     )
   }
 
@@ -1907,21 +1910,23 @@ export function TvScreen(): JSX.Element {
   })()
 
   return (
-    <div className="relative flex h-screen bg-bg">
-      <motion.div layout className="flex flex-1 flex-col gap-6 overflow-hidden px-10 py-8">
-        <header className="flex items-center gap-4">
-          <BackButton
-            label={inEpisodesView || zone === 'myTvHome' ? 'Back' : 'Home'}
-            onClick={() => {
-              if (inEpisodesView) setZone('detail')
-              else if (zone === 'myTvHome') setZone('filters')
-              else goHome()
-            }}
-          />
-          <h1 className="text-3xl font-bold tracking-tight">
-            {inEpisodesView && selectedItem ? selectedItem.name : 'TV'}
-          </h1>
-        </header>
+    <SectionShell active="tv">
+      <div className="relative flex h-full">
+      <motion.div layout className="flex flex-1 flex-col gap-6 overflow-hidden">
+        {(inEpisodesView || zone === 'myTvHome') && (
+          <header className="flex items-center gap-4">
+            <BackButton
+              label="Back"
+              onClick={() => {
+                if (inEpisodesView) setZone('detail')
+                else setZone('filters')
+              }}
+            />
+            {inEpisodesView && selectedItem && (
+              <h1 className="text-3xl font-extrabold tracking-tight">{selectedItem.name}</h1>
+            )}
+          </header>
+        )}
 
         {inEpisodesView ? (
           <>
@@ -1936,10 +1941,10 @@ export function TvScreen(): JSX.Element {
                     setEpisodeIndex(0)
                   }}
                   className={`scroll-m-8 shrink-0 cursor-pointer rounded-full px-5 py-2 text-sm font-medium transition-colors ${
-                    seasonIndex === i ? 'bg-accent text-white' : 'bg-surface text-muted'
+                    seasonIndex === i ? 'bg-white text-black' : 'bg-white/[0.07] text-white/70 hover:text-white'
                   } ${
                     episodeSubZone === 'seasons' && seasonIndex === i
-                      ? 'ring-2 ring-accent ring-offset-2 ring-offset-bg'
+                      ? 'ring-2 ring-white ring-offset-2 ring-offset-black'
                       : ''
                   }`}
                 >
@@ -2008,8 +2013,8 @@ export function TvScreen(): JSX.Element {
                     setColIndex(0)
                   }}
                   className={`cursor-pointer rounded-full px-5 py-2 text-sm font-medium transition-colors ${
-                    tab === t ? 'bg-accent text-white' : 'bg-surface text-muted'
-                  } ${zone === 'filters' && tabIndex === i ? 'ring-2 ring-accent ring-offset-2 ring-offset-bg' : ''}`}
+                    tab === t ? 'bg-white text-black' : 'bg-white/[0.07] text-white/70 hover:text-white'
+                  } ${zone === 'filters' && tabIndex === i ? 'ring-2 ring-white ring-offset-2 ring-offset-black' : ''}`}
                 >
                   {tabLabel(t)}
                 </div>
@@ -2021,10 +2026,10 @@ export function TvScreen(): JSX.Element {
                   openKeyboard(searchQuery)
                 }}
                 className={`flex cursor-pointer items-center gap-2 rounded-full px-5 py-2 text-sm font-medium transition-colors ${
-                  searchQuery ? 'bg-accent text-white' : 'bg-surface text-muted'
+                  searchQuery ? 'bg-white text-black' : 'bg-white/[0.07] text-white/70 hover:text-white'
                 } ${
                   zone === 'filters' && tabIndex === TABS.length
-                    ? 'ring-2 ring-accent ring-offset-2 ring-offset-bg'
+                    ? 'ring-2 ring-white ring-offset-2 ring-offset-black'
                     : ''
                 }`}
               >
@@ -2090,7 +2095,7 @@ export function TvScreen(): JSX.Element {
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: 60, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-            className="shadow-panel relative flex w-[420px] shrink-0 flex-col gap-4 overflow-y-auto bg-surface p-8"
+            className="relative ml-6 flex w-[420px] shrink-0 flex-col gap-4 overflow-y-auto rounded-3xl bg-[rgba(14,14,20,0.9)] p-8 ring-1 ring-white/10"
           >
             <CloseButton
               className="absolute right-6 top-6 z-10"
@@ -2188,7 +2193,7 @@ export function TvScreen(): JSX.Element {
                   else void playMovie(selectedItem, { auto: true })
                 }}
                 className={`flex items-center justify-center gap-2 rounded-xl bg-accent-gradient px-6 py-4 text-lg font-semibold text-white shadow-focus transition-shadow ${
-                  detailFocusIndex === 0 ? 'ring-2 ring-accent ring-offset-2 ring-offset-bg' : ''
+                  detailFocusIndex === 0 ? 'ring-2 ring-white ring-offset-2 ring-offset-black' : ''
                 }`}
               >
                 <Play className="h-5 w-5" fill="currentColor" /> {playLabel}
@@ -2205,7 +2210,7 @@ export function TvScreen(): JSX.Element {
                     }
                   }}
                   className={`flex-1 rounded-xl bg-surface-hi px-5 py-3 text-sm font-semibold text-muted transition-colors hover:text-white ${
-                    detailFocusIndex === 1 ? 'text-white ring-2 ring-accent ring-offset-2 ring-offset-bg' : ''
+                    detailFocusIndex === 1 ? 'text-white ring-2 ring-white ring-offset-2 ring-offset-black' : ''
                   }`}
                 >
                   {selectedItem.type === 'series' ? 'Episodes' : 'Source'}
@@ -2217,7 +2222,7 @@ export function TvScreen(): JSX.Element {
                   }}
                   className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-5 py-3 text-sm font-semibold transition-colors ${
                     isSelectedInLibrary ? 'bg-accent/20 text-accent' : 'bg-surface-hi text-muted hover:text-white'
-                  } ${detailFocusIndex === 2 ? 'ring-2 ring-accent ring-offset-2 ring-offset-bg' : ''}`}
+                  } ${detailFocusIndex === 2 ? 'ring-2 ring-white ring-offset-2 ring-offset-black' : ''}`}
                 >
                   {isSelectedInLibrary ? (
                     <>
@@ -2251,5 +2256,6 @@ export function TvScreen(): JSX.Element {
         />
       )}
     </div>
+    </SectionShell>
   )
 }

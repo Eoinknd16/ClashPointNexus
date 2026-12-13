@@ -1,3 +1,4 @@
+import { SectionShell } from '../components/SectionShell'
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
@@ -1123,11 +1124,8 @@ export function SettingsScreen(): JSX.Element {
   }, 'settings')
 
   return (
-    <div className="flex h-screen flex-col gap-6 bg-bg px-10 py-8">
-      <header className="flex items-center gap-4">
-        <BackButton label="Home" onClick={goHome} />
-        <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
-      </header>
+    <SectionShell active="settings">
+      <div className="flex h-full flex-col gap-6">
 
       <div className="flex flex-1 gap-8 overflow-hidden">
         {/* p-2: this row sets overflow-hidden, which per spec clips at its
@@ -1398,7 +1396,7 @@ export function SettingsScreen(): JSX.Element {
                     else closeRemoveThemeConfirm()
                   }}
                   className={`flex-1 cursor-pointer rounded-xl px-5 py-3 text-center font-medium transition-colors ${
-                    removeConfirmIndex === i ? 'bg-accent text-white' : 'bg-surface-hi text-muted'
+                    removeConfirmIndex === i ? 'bg-white text-black' : 'bg-white/[0.07] text-white/70 hover:text-white'
                   }`}
                 >
                   {label}
@@ -1435,5 +1433,6 @@ export function SettingsScreen(): JSX.Element {
         />
       )}
     </div>
+    </SectionShell>
   )
 }

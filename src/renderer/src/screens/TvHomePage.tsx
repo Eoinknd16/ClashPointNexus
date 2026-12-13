@@ -922,7 +922,7 @@ export function TvHomePage({ active, onActivate, onExit, onSelectItem, onGoToTab
           }}
           className={`shrink-0 rounded-control px-3 py-1 text-xs font-semibold transition-colors ${
             editMode ? 'bg-accent text-white' : 'bg-surface-hi text-muted hover:text-white'
-          } ${zone === 'pills' && pillIndex === -1 ? 'ring-2 ring-accent ring-offset-2 ring-offset-bg' : ''}`}
+          } ${zone === 'pills' && pillIndex === -1 ? 'ring-2 ring-white ring-offset-2 ring-offset-black' : ''}`}
         >
           {editMode ? 'Done Editing' : 'Edit Page'}
         </button>
@@ -940,8 +940,8 @@ export function TvHomePage({ active, onActivate, onExit, onSelectItem, onGoToTab
               }
             }}
             className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-              page.id === activePage?.id ? 'bg-accent text-white' : 'bg-surface text-muted'
-            } ${zone === 'pills' && pillIndex === i ? 'ring-2 ring-accent ring-offset-2 ring-offset-bg' : ''}`}
+              page.id === activePage?.id ? 'bg-white text-black' : 'bg-white/[0.07] text-white/70 hover:text-white'
+            } ${zone === 'pills' && pillIndex === i ? 'ring-2 ring-white ring-offset-2 ring-offset-black' : ''}`}
           >
             {page.name}
           </span>
@@ -957,7 +957,7 @@ export function TvHomePage({ active, onActivate, onExit, onSelectItem, onGoToTab
             setZone('keyboard')
           }}
           className={`flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full bg-surface px-3 py-1 text-xs font-medium text-muted transition-colors hover:text-white ${
-            zone === 'pills' && pillIndex === pages.length ? 'ring-2 ring-accent ring-offset-2 ring-offset-bg' : ''
+            zone === 'pills' && pillIndex === pages.length ? 'ring-2 ring-white ring-offset-2 ring-offset-black' : ''
           }`}
         >
           <Plus className="h-3 w-3" /> New Page
@@ -1328,7 +1328,7 @@ export function TvHomePage({ active, onActivate, onExit, onSelectItem, onGoToTab
                     else setZone('pageMenu')
                   }}
                   className={`flex-1 cursor-pointer rounded-xl px-5 py-3 text-center font-medium transition-colors ${
-                    deletePageConfirmIndex === i ? 'bg-accent text-white' : 'bg-surface-hi text-muted'
+                    deletePageConfirmIndex === i ? 'bg-white text-black' : 'bg-white/[0.07] text-white/70 hover:text-white'
                   }`}
                 >
                   {label}

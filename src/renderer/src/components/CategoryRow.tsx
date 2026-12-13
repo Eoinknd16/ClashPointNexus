@@ -93,14 +93,9 @@ export function CategoryRow({
       className="flex flex-col gap-3"
     >
       <div className="flex items-center gap-2 px-1">
-        <span
-          className={`h-4 w-1 rounded-full transition-colors duration-300 ${
-            focused ? 'bg-accent' : 'bg-white/10'
-          }`}
-        />
         <h2
-          className={`text-lg font-semibold tracking-tight transition-colors duration-300 ${
-            focused ? 'text-white' : 'text-muted'
+          className={`origin-left font-extrabold tracking-tight transition-all duration-300 ${
+            focused ? 'text-2xl text-white' : 'text-lg text-white/45'
           }`}
         >
           {label}
