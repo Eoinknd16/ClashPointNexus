@@ -6,6 +6,31 @@ import { useNavListener } from '../input/useNavListener'
 import { emitNav } from '../input/navBus'
 import { useNavigationStore, type ScreenId } from '../state/navigationStore'
 import type { HomeFeed, HomeFeedItem } from '@shared/homeTypes'
+import { ClassicRows, HOME_SHELLS, ThemedBrowse, type ShellItem, type ThemedRow } from '../components/ThemedBrowse'
+import { useThemeStore } from '../state/themeStore'
+
+/** A plain tile picture for shortcuts (they have no artwork of their own). */
+function tileArt(title: string, tall: boolean): string {
+  const w = tall ? 300 : 480
+  const h = tall ? 450 : 270
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2a3a"/><stop offset="1" stop-color="#101018"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/><text x="50%" y="54%" font-family="Inter,Arial" font-weight="800" font-size="${tall ? 40 : 44}" fill="#fff" text-anchor="middle">${title}</text></svg>`
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
+}
+
+function feedToShell(it: HomeFeedItem): ShellItem {
+  const poster = it.item?.poster ?? (it.game?.imageAppId ? `https://cdn.akamai.steamstatic.com/steam/apps/${it.game.imageAppId}/library_600x900.jpg` : null)
+  return {
+    id: it.key,
+    name: it.title,
+    poster: poster ?? it.card,
+    art: it.backdrop ?? it.card,
+    logo: it.logo,
+    meta: [it.subtitle, it.meta].filter(Boolean).join('  ·  '),
+    description: it.description,
+    kicker: it.badge,
+    progress: it.progressPercent
+  }
+}
 
 interface Shortcut {
   id: string
@@ -49,6 +74,8 @@ export function NexusHome(): JSX.Element {
   const [actionIndex, setActionIndex] = useState(0)
   const [rowIndex, setRowIndex] = useState(0)
   const [colByRow, setColByRow] = useState<Record<string, number>>({})
+  const shell = useThemeStore((st) => st.allThemes.find((t) => t.id === st.themeId)?.shell ?? '')
+  const themed = HOME_SHELLS.has(shell)
 
   useEffect(() => {
     if (!feedMemo) {
@@ -165,7 +192,7 @@ export function NexusHome(): JSX.Element {
         return setCol(col + 1)
       case 'up':
         if (safeRow > 0) return setRowIndex(safeRow - 1)
-        return setZone(hero ? 'actions' : 'bar')
+        return setZone(hero && !themed ? 'actions' : 'bar')
       case 'down':
         return setRowIndex(Math.min(rows.length - 1, safeRow + 1))
       case 'confirm':
@@ -180,6 +207,66 @@ export function NexusHome(): JSX.Element {
   }, 'home')
 
   const loading = feed === null
+
+  if (themed) {
+    const shellRows: ThemedRow[] = rows.map((r) => ({
+      key: r.key,
+      label: r.label,
+      items:
+        r.kind === 'feed'
+          ? r.items.map(feedToShell)
+          : r.items.map((sc) => ({ id: sc.id, name: sc.title, poster: tileArt(sc.title, true), art: tileArt(sc.title, false), meta: 'Shortcut', kicker: 'SHORTCUT' }))
+    }))
+    const act = (r: number, c: number): void => {
+      const rr = rows[r]
+      if (!rr) return
+      if (rr.kind === 'feed') {
+        const it = rr.items[c]
+        if (it) open(it)
+      } else {
+        const sc = rr.items[c]
+        if (sc) runShortcut(sc)
+      }
+    }
+    const props = {
+      shell,
+      rows: shellRows,
+      rowIndex: safeRow,
+      colIndex: col,
+      active: zone === 'rows',
+      onPick: (r: number, c: number) => {
+        setZone('rows')
+        setRowIndex(r)
+        setColByRow((m) => ({ ...m, [rows[r].key]: c }))
+      },
+      onOpen: act,
+      onPlay: act
+    }
+    return (
+      <div className="relative h-screen w-screen overflow-hidden bg-bg text-white">
+        {shell === 'cinema-center' && <Backdrop url={hero?.backdrop ?? null} />}
+        <SystemBar
+          active="home"
+          focusedTab={zone === 'bar' && barIndex < SECTIONS.length ? barIndex : null}
+          focusedExtra={
+            zone === 'bar' && barIndex === SECTIONS.length ? 'search' : zone === 'bar' && barIndex > SECTIONS.length ? 'settings' : null
+          }
+          onPick={pickSection}
+          onSearch={openSearch}
+          onSettings={() => goTo('settings')}
+        />
+        <div className="absolute inset-x-14 bottom-10 top-[128px] z-10">
+          {loading ? (
+            <p className="text-white/60">Loading…</p>
+          ) : shell === 'rows' ? (
+            <ClassicRows {...props} wideRows={new Set(rows.map((r, i) => (r.kind === 'shortcuts' || i === 0 ? i : -1)))} />
+          ) : (
+            <ThemedBrowse {...props} />
+          )}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-black text-white">
