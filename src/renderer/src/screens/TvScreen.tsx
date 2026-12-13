@@ -3,7 +3,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Film, Play, Plus, Search, SkipForward, Star, Tv } from 'lucide-react'
 import { CategoryRow } from '../components/CategoryRow'
-import { THEMED_SHELLS, ThemedBrowse, artOf } from '../components/ThemedBrowse'
+import { THEMED_SHELLS, ThemedBrowse, artOf, fromCatalog } from '../components/ThemedBrowse'
 import { useThemeStore } from '../state/themeStore'
 import type { CardItem } from '../components/FocusableCard'
 import { CardArt, FocusableCard } from '../components/FocusableCard'
@@ -193,9 +193,15 @@ export function TvScreen(): JSX.Element {
   const [libraryItems, setLibraryItems] = useState<LibraryEntry[]>([])
   const [isSelectedInLibrary, setIsSelectedInLibrary] = useState(false)
 
-  const [tab, setTab] = useState<BrowseTab>('myTv')
-  const [zone, setZone] = useState<Zone>('filters')
-  const [tabIndex, setTabIndex] = useState(0)
+  // With a theme layout the page opens straight into it (Series), not the plain My TV page.
+  const startTab = ((): BrowseTab => {
+    const st = useThemeStore.getState()
+    const sh = st.allThemes.find((t) => t.id === st.themeId)?.shell
+    return sh && THEMED_SHELLS.has(sh) ? 'series' : 'myTv'
+  })()
+  const [tab, setTab] = useState<BrowseTab>(startTab)
+  const [zone, setZone] = useState<Zone>(startTab === 'series' ? 'rows' : 'filters')
+  const [tabIndex, setTabIndex] = useState(TABS.indexOf(startTab))
   const [searchQuery, setSearchQuery] = useState('')
   const [kbRow, setKbRow] = useState(0)
   const [kbCol, setKbCol] = useState(0)
@@ -1935,7 +1941,7 @@ export function TvScreen(): JSX.Element {
         selectedItem
           ? (extendedMeta?.background ?? null)
           : themeShell.startsWith('cinema') && tab !== 'myTv' && tab !== 'library'
-            ? (artOf(rows[rowIndex]?.items[colIndex]) ?? null)
+            ? (artOf(rows[rowIndex]?.items[colIndex] ? fromCatalog(rows[rowIndex].items[colIndex]) : undefined) ?? null)
             : undefined
       }
     >
@@ -2134,7 +2140,7 @@ export function TvScreen(): JSX.Element {
               <div className="min-h-0 flex-1">
                 <ThemedBrowse
                   shell={themeShell}
-                  rows={rows}
+                  rows={rows.map((r) => ({ key: r.key, label: r.label, items: r.items.slice(0, 30).map(fromCatalog) }))}
                   rowIndex={rowIndex}
                   colIndex={colIndex}
                   active={zone === 'rows'}

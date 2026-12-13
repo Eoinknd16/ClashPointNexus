@@ -20,6 +20,8 @@ import { BackButton, CloseButton } from '../components/NavButtons'
 import { OnScreenKeyboard } from '../components/OnScreenKeyboard'
 import { KEY_ROWS, applyKey, clampKeyboardFocus } from '../components/onScreenKeyboardLayout'
 import { useNavListener } from '../input/useNavListener'
+import { ClassicRows, HOME_SHELLS, ThemedBrowse, type ShellItem, type ThemedRow } from '../components/ThemedBrowse'
+import { useThemeStore } from '../state/themeStore'
 import { PluginHost } from '../plugins/PluginHost'
 import { useStatusStore } from '../state/statusStore'
 import { useNavigationStore } from '../state/navigationStore'
@@ -66,6 +68,19 @@ type Zone = 'filters' | 'grid' | 'detail' | 'achievements' | 'keyboard'
 function steamImageCandidates(appId: number): string[] {
   const base = `https://cdn.akamai.steamstatic.com/steam/apps/${appId}`
   return [`${base}/header.jpg`, `${base}/capsule_616x353.jpg`, `${base}/library_hero.jpg`]
+}
+
+function gameToShell(g: GameEntry): ShellItem {
+  const base = g.imageAppId ? `https://cdn.akamai.steamstatic.com/steam/apps/${g.imageAppId}` : null
+  return {
+    id: g.id,
+    name: g.name,
+    poster: base ? `${base}/library_600x900.jpg` : (g.imageDataUrl ?? null),
+    art: base ? `${base}/library_hero.jpg` : (g.imageDataUrl ?? null),
+    logo: base ? `${base}/logo.png` : null,
+    meta: [formatPlaytime(g.playtimeForeverMinutes), g.installed ? 'Installed' : 'Not installed'].join('  ·  '),
+    description: g.lastPlayed ? `Last played ${new Date(g.lastPlayed * (g.lastPlayed < 1e12 ? 1000 : 1)).toLocaleDateString()}` : null
+  }
 }
 
 function formatPlaytime(minutes: number): string {
@@ -155,6 +170,10 @@ export function GamesScreen(): JSX.Element {
   const [filterIndex, setFilterIndex] = useState(0)
   const [gridIndex, setGridIndex] = useState(0)
   const [selectedGame, setSelectedGame] = useState<GameEntry | null>(null)
+  const shell = useThemeStore((st) => st.allThemes.find((t) => t.id === st.themeId)?.shell ?? '')
+  const themed = HOME_SHELLS.has(shell)
+  const [tRow, setTRow] = useState(0)
+  const [tCol, setTCol] = useState(0)
   const [kbRow, setKbRow] = useState(0)
   const [kbCol, setKbCol] = useState(0)
   const [kbValue, setKbValue] = useState('')
@@ -342,6 +361,17 @@ export function GamesScreen(): JSX.Element {
               })
             : allGames
   const games = [...baseGames].sort((a, b) => b.lastPlayed - a.lastPlayed)
+  // Theme layouts show the library as shelves instead of the grid.
+  const shelves: Array<{ key: string; label: string; games: GameEntry[] }> = [
+    { key: 'recent', label: 'Recently played', games: [...allGames].filter((g) => g.lastPlayed > 0).sort((a, b) => b.lastPlayed - a.lastPlayed).slice(0, 30) },
+    { key: 'installed', label: 'Installed', games: allGames.filter((g) => g.installed).sort((a, b) => b.lastPlayed - a.lastPlayed).slice(0, 30) },
+    { key: 'most', label: 'Most played', games: [...allGames].sort((a, b) => b.playtimeForeverMinutes - a.playtimeForeverMinutes).slice(0, 30) },
+    { key: 'fav', label: 'Favorites', games: allGames.filter((g) => g.favorite).slice(0, 30) },
+    { key: 'all', label: 'All games', games: [...allGames].sort((a, b) => a.name.localeCompare(b.name)).slice(0, 60) }
+  ].filter((r) => r.games.length > 0)
+  const shelfRows: ThemedRow[] = shelves.map((r) => ({ key: r.key, label: r.label, items: r.games.map(gameToShell) }))
+  const tr = Math.min(tRow, Math.max(0, shelves.length - 1))
+  const tc = Math.min(tCol, Math.max(0, (shelves[tr]?.games.length ?? 1) - 1))
   // Appended after every real game, never mixed into the sort/filter above —
   // see pluginToCardItem's own doc comment for why only these two filters.
   const visibleGamePlugins = !trimmedQuery && (filter === 'installed' || filter === 'all') ? gamePlugins : []
@@ -507,6 +537,47 @@ export function GamesScreen(): JSX.Element {
       }
     }
 
+    if (themed && (zone === 'filters' || zone === 'grid')) {
+      const shelf = shelves[tr]
+      switch (action) {
+        case 'left':
+          return setTCol(Math.max(0, tc - 1))
+        case 'right':
+          return setTCol(Math.min((shelf?.games.length ?? 1) - 1, tc + 1))
+        case 'up':
+          if (tr > 0) {
+            setTRow(tr - 1)
+            setTCol(0)
+          }
+          return
+        case 'down':
+          if (tr < shelves.length - 1) {
+            setTRow(tr + 1)
+            setTCol(0)
+          }
+          return
+        case 'confirm': {
+          const g = shelf?.games[tc]
+          if (g) {
+            setSelectedGame(g)
+            setZone('detail')
+          }
+          return
+        }
+        case 'toggleSubtitles': {
+          const g = shelf?.games[tc]
+          if (g) toggleFavorite(g)
+          return
+        }
+        case 'back':
+        case 'menu':
+          goHome()
+          return
+        default:
+          return
+      }
+    }
+
     if (zone === 'filters') {
       switch (action) {
         case 'left':
@@ -605,8 +676,41 @@ export function GamesScreen(): JSX.Element {
   const heroGame = (zone === 'grid' || zone === 'detail' ? games[gridIndex] : undefined) ?? games[0] ?? null
 
   return (
-    <SectionShell active="games">
+    <SectionShell
+      active="games"
+      backdrop={themed && shell.startsWith('cinema') ? (shelfRows[tr]?.items[tc]?.art ?? null) : undefined}
+    >
     <div className="relative flex h-full">
+      {themed ? (
+        <div className="min-h-0 flex-1">
+          {shelves.length === 0 ? (
+            <p className="text-white/60">Loading your games…</p>
+          ) : shell === 'rows' ? (
+            <ClassicRows
+              shell={shell}
+              rows={shelfRows}
+              rowIndex={tr}
+              colIndex={tc}
+              active={zone === 'grid' || zone === 'filters'}
+              onPick={(r, c) => { setTRow(r); setTCol(c) }}
+              onOpen={(r, c) => { const g = shelves[r]?.games[c]; if (g) { setSelectedGame(g); setZone('detail') } }}
+              onPlay={(r, c) => { const g = shelves[r]?.games[c]; if (g) launchOrInstall(g, setMessage) }}
+            />
+          ) : (
+            <ThemedBrowse
+              shell={shell}
+              rows={shelfRows}
+              rowIndex={tr}
+              colIndex={tc}
+              active={zone === 'grid' || zone === 'filters'}
+              disc
+              onPick={(r, c) => { setTRow(r); setTCol(c) }}
+              onOpen={(r, c) => { const g = shelves[r]?.games[c]; if (g) { setSelectedGame(g); setZone('detail') } }}
+              onPlay={(r, c) => { const g = shelves[r]?.games[c]; if (g) launchOrInstall(g, setMessage) }}
+            />
+          )}
+        </div>
+      ) : (
       <motion.div layout className="flex flex-1 flex-col gap-5 overflow-hidden">
         {heroGame && (
           <GameHero
@@ -714,6 +818,7 @@ export function GamesScreen(): JSX.Element {
 
         <footer className="text-sm text-muted">{message}</footer>
       </motion.div>
+      )}
 
       <AnimatePresence mode="popLayout">
         {selectedGame && selectedCard && (
