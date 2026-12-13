@@ -12,6 +12,7 @@ interface BaseTheme {
   heroImage?: string
   tileImages?: Record<string, string>
   shell?: string
+  noArt?: boolean
 }
 
 // Colors are space-separated RGB channels (e.g. "91 140 255"), not hex —
@@ -24,7 +25,8 @@ interface BaseTheme {
 // theme pack's colors run through), so every built-in theme automatically
 // picks up any tweak to that formula instead of needing its derived values
 // hand-updated to match every time.
-// Ten themes on every Nexus: Nexus (the default, the new design), Classic, the three Crimsons and the five below, the same
+// Thirteen themes on every Nexus: Nexus (the default, the new design), Classic, the three Crimsons, their Lite versions
+// (no background artwork, just the background colour, so they're quicker) and the five below, the same
 // ones the phone and TVs use (github.com/Eoinknd16/ClashPointNexus-Themes). A PC that was on one
 // of the old built-ins (Midnight, Crimson, Emerald, Sunset) falls back to Nexus by itself, since
 // themeStore only keeps a stored id that still exists.
@@ -96,6 +98,51 @@ const BASE_THEMES: BaseTheme[] = [
     id: 'crimson-channels',
     name: 'Crimson Channels',
     shell: 'cinema-list',
+    vars: {
+      '--color-bg': '0 0 0',
+      '--color-surface': '20 20 20',
+      '--color-surface-hi': '31 31 31',
+      '--color-surface-hover': '40 40 40',
+      '--color-accent': '229 9 20',
+      '--color-accent-2': '178 7 16',
+      '--color-muted': '179 179 179'
+    }
+  },
+  {
+    id: 'crimson-cinema-lite',
+    name: 'Crimson Cinema Lite',
+    shell: 'cinema',
+    noArt: true,
+    vars: {
+      '--color-bg': '0 0 0',
+      '--color-surface': '20 20 20',
+      '--color-surface-hi': '31 31 31',
+      '--color-surface-hover': '40 40 40',
+      '--color-accent': '229 9 20',
+      '--color-accent-2': '178 7 16',
+      '--color-muted': '179 179 179'
+    }
+  },
+  {
+    id: 'crimson-spotlight-lite',
+    name: 'Crimson Spotlight Lite',
+    shell: 'cinema-center',
+    noArt: true,
+    vars: {
+      '--color-bg': '0 0 0',
+      '--color-surface': '20 20 20',
+      '--color-surface-hi': '31 31 31',
+      '--color-surface-hover': '40 40 40',
+      '--color-accent': '229 9 20',
+      '--color-accent-2': '178 7 16',
+      '--color-muted': '179 179 179'
+    }
+  },
+  {
+    id: 'crimson-channels-lite',
+    name: 'Crimson Channels Lite',
+    shell: 'cinema-list',
+    noArt: true,
     vars: {
       '--color-bg': '0 0 0',
       '--color-surface': '20 20 20',
@@ -186,7 +233,8 @@ export const BUILT_IN_THEMES: ThemeDefinition[] = BASE_THEMES.map((theme) => ({
   vars: deriveThemeVars(theme.vars),
   ...(theme.heroImage ? { heroImage: theme.heroImage } : {}),
   ...(theme.tileImages ? { tileImages: theme.tileImages } : {}),
-  ...(theme.shell ? { shell: theme.shell } : {})
+  ...(theme.shell ? { shell: theme.shell } : {}),
+  ...(theme.noArt ? { noArt: true } : {})
 }))
 
 export const DEFAULT_THEME_ID = 'default'
