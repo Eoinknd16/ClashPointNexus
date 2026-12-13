@@ -3,6 +3,8 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Film, Play, Plus, Search, SkipForward, Star, Tv } from 'lucide-react'
 import { CategoryRow } from '../components/CategoryRow'
+import { THEMED_SHELLS, ThemedBrowse, artOf } from '../components/ThemedBrowse'
+import { useThemeStore } from '../state/themeStore'
 import type { CardItem } from '../components/FocusableCard'
 import { CardArt, FocusableCard } from '../components/FocusableCard'
 import { BackButton, CloseButton } from '../components/NavButtons'
@@ -201,6 +203,8 @@ export function TvScreen(): JSX.Element {
   const [kbShift, setKbShift] = useState(false)
   const [rowIndex, setRowIndex] = useState(0)
   const [colIndex, setColIndex] = useState(0)
+  // The theme decides how Movies & TV is browsed (crate, guide, cover-flow...), like on the phone and TVs.
+  const themeShell = useThemeStore((s) => s.allThemes.find((t) => t.id === s.themeId)?.shell ?? 'rows')
   const [detailReturnZone, setDetailReturnZone] = useState<'rows' | 'expanded' | 'myTvHome'>('rows')
   const [selectedItem, setSelectedItem] = useState<CatalogItem | null>(null)
   const [detailFocusIndex, setDetailFocusIndex] = useState(0)
@@ -1606,7 +1610,8 @@ export function TvScreen(): JSX.Element {
       // Must match how many cards the row actually renders (ROW_PREVIEW_CAP),
       // not the full underlying catalog page, or focus can land on an index
       // nothing in the DOM corresponds to.
-      const rowLen = row ? Math.min(row.items.length, ROW_PREVIEW_CAP) : 0
+      const themed = THEMED_SHELLS.has(themeShell) && tab !== 'library'
+      const rowLen = row ? Math.min(row.items.length, themed ? 30 : ROW_PREVIEW_CAP) : 0
       switch (action) {
         case 'search':
           setZone('filters')
@@ -1631,7 +1636,7 @@ export function TvScreen(): JSX.Element {
           setColIndex((c) => Math.max(0, c - 1))
           return
         case 'right':
-          setColIndex((c) => Math.min(rowLen, c + 1))
+          setColIndex((c) => Math.min(themed ? rowLen - 1 : rowLen, c + 1))
           return
         case 'prevStream':
           switchTab(-1)
@@ -1924,7 +1929,16 @@ export function TvScreen(): JSX.Element {
   }
 
   return (
-    <SectionShell active="tv" backdrop={selectedItem ? (extendedMeta?.background ?? null) : undefined}>
+    <SectionShell
+      active="tv"
+      backdrop={
+        selectedItem
+          ? (extendedMeta?.background ?? null)
+          : themeShell.startsWith('cinema') && tab !== 'myTv' && tab !== 'library'
+            ? (artOf(rows[rowIndex]?.items[colIndex]) ?? null)
+            : undefined
+      }
+    >
       <div className="relative flex h-full">
       <motion.div layout className="flex flex-1 flex-col gap-6 overflow-hidden">
         {(inEpisodesView || zone === 'myTvHome') && (
@@ -2116,6 +2130,38 @@ export function TvScreen(): JSX.Element {
                   setColIndex(0)
                 }}
               />
+            ) : THEMED_SHELLS.has(themeShell) && tab !== 'library' ? (
+              <div className="min-h-0 flex-1">
+                <ThemedBrowse
+                  shell={themeShell}
+                  rows={rows}
+                  rowIndex={rowIndex}
+                  colIndex={colIndex}
+                  active={zone === 'rows'}
+                  onPick={(r, c) => {
+                    setZone('rows')
+                    setRowIndex(r)
+                    setColIndex(c)
+                  }}
+                  onOpen={(r, c) => {
+                    const it = rows[r]?.items[c]
+                    if (!it) return
+                    setZone('rows')
+                    setRowIndex(r)
+                    setColIndex(c)
+                    setDetailReturnZone('rows')
+                    setSelectedItem(it)
+                    setZone('detail')
+                  }}
+                  onPlay={(r, c) => {
+                    const it = rows[r]?.items[c]
+                    if (!it) return
+                    setDetailReturnZone('rows')
+                    setSelectedItem(it)
+                    setZone('detail')
+                  }}
+                />
+              </div>
             ) : (
               <div className="flex flex-1 flex-col gap-8 overflow-y-auto">
                 {rows.map((row, i) => (
