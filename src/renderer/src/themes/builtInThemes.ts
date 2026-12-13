@@ -23,25 +23,23 @@ interface BaseTheme {
 // theme pack's colors run through), so every built-in theme automatically
 // picks up any tweak to that formula instead of needing its derived values
 // hand-updated to match every time.
+// Six themes on every Nexus: Nexus (the default, the new design) plus the five below, the same
+// ones the phone and TVs use (github.com/Eoinknd16/ClashPointNexus-Themes). A PC that was on one
+// of the old built-ins (Midnight, Crimson, Emerald, Sunset) falls back to Nexus by itself, since
+// themeStore only keeps a stored id that still exists.
 const BASE_THEMES: BaseTheme[] = [
   {
-    // Ships with the app and is selected for every fresh install (see
-    // DEFAULT_THEME_ID below) — built from the same theme pack the user
-    // assembled and installed locally (own real photography, bundled here
-    // as actual renderer assets rather than left to only exist in that
-    // one install's userData/Themes folder), so it's a proper built-in
-    // like the others: edit its 7 base colors here and every derived
-    // value (glow, shadows) updates the same way theirs would.
+    // Kept as id "default" so every PC already on the default stays on it.
     id: 'default',
-    name: 'Default',
+    name: 'Nexus',
     vars: {
-      '--color-bg': '10 10 16',
-      '--color-surface': '21 21 31',
-      '--color-surface-hi': '30 30 44',
-      '--color-surface-hover': '38 38 58',
-      '--color-accent': '91 140 255',
-      '--color-accent-2': '160 107 255',
-      '--color-muted': '143 143 163'
+      '--color-bg': '5 5 7',
+      '--color-surface': '18 18 24',
+      '--color-surface-hi': '26 26 34',
+      '--color-surface-hover': '34 34 44',
+      '--color-accent': '229 9 20',
+      '--color-accent-2': '122 92 255',
+      '--color-muted': '169 169 178'
     },
     heroImage: defaultThemeHero,
     tileImages: {
@@ -51,57 +49,72 @@ const BASE_THEMES: BaseTheme[] = [
     }
   },
   {
-    id: 'midnight',
-    name: 'Midnight',
+    id: 'record-crate',
+    name: 'Record Crate',
     vars: {
-      '--color-bg': '10 10 16',
-      '--color-surface': '21 21 31',
-      '--color-surface-hi': '30 30 44',
-      '--color-surface-hover': '38 38 58',
-      '--color-accent': '91 140 255',
-      '--color-accent-2': '160 107 255',
-      '--color-muted': '143 143 163'
+      '--color-bg': '26 16 11',
+      '--color-surface': '42 26 18',
+      '--color-surface-hi': '58 37 26',
+      '--color-surface-hover': '73 54 44',
+      '--color-accent': '232 194 74',
+      '--color-accent-2': '217 83 46',
+      '--color-muted': '200 180 150'
     }
   },
   {
-    id: 'crimson',
-    name: 'Crimson',
+    id: 'late-night-guide',
+    name: 'Late Night Guide',
     vars: {
-      '--color-bg': '13 8 10',
-      '--color-surface': '26 15 18',
-      '--color-surface-hi': '38 20 24',
-      '--color-surface-hover': '52 26 31',
-      '--color-accent': '255 71 87',
-      '--color-accent-2': '255 145 71',
-      '--color-muted': '175 140 143'
+      '--color-bg': '8 27 92',
+      '--color-surface': '14 42 122',
+      '--color-surface-hi': '20 52 143',
+      '--color-surface-hover': '38 68 151',
+      '--color-accent': '255 212 59',
+      '--color-accent-2': '127 209 255',
+      '--color-muted': '169 185 232'
     }
   },
   {
-    id: 'emerald',
-    name: 'Emerald',
+    id: 'holo-deck',
+    name: 'Holo Deck',
     vars: {
-      '--color-bg': '7 12 11',
-      '--color-surface': '15 24 22',
-      '--color-surface-hi': '21 34 31',
-      '--color-surface-hover': '28 45 41',
-      '--color-accent': '46 214 161',
-      '--color-accent-2': '71 191 255',
-      '--color-muted': '140 168 161'
+      '--color-bg': '0 6 12',
+      '--color-surface': '3 20 28',
+      '--color-surface-hi': '6 32 43',
+      '--color-surface-hover': '25 49 59',
+      '--color-accent': '0 229 255',
+      '--color-accent-2': '124 77 255',
+      '--color-muted': '127 169 181'
     }
   },
   {
-    id: 'sunset',
-    name: 'Sunset',
+    id: 'the-weekly',
+    // The PC draws text in white everywhere, so The Weekly runs as its 'evening edition' here:
+    // dark paper with the same red ink, rather than the light page it is on the phone and TVs.
+    name: 'The Weekly',
     vars: {
-      '--color-bg': '14 9 8',
-      '--color-surface': '28 18 16',
-      '--color-surface-hi': '40 25 21',
-      '--color-surface-hover': '54 33 27',
-      '--color-accent': '255 148 71',
-      '--color-accent-2': '255 92 148',
-      '--color-muted': '181 150 138'
+      '--color-bg': '20 18 16',
+      '--color-surface': '32 29 26',
+      '--color-surface-hi': '44 40 36',
+      '--color-surface-hover': '56 51 46',
+      '--color-accent': '200 16 46',
+      '--color-accent-2': '244 238 226',
+      '--color-muted': '176 166 150'
     }
-  }
+  },
+  {
+    id: 'constellation',
+    name: 'Constellation',
+    vars: {
+      '--color-bg': '4 5 12',
+      '--color-surface': '13 21 48',
+      '--color-surface-hi': '22 29 58',
+      '--color-surface-hover': '40 47 73',
+      '--color-accent': '185 180 255',
+      '--color-accent-2': '255 212 121',
+      '--color-muted': '152 148 191'
+    }
+  },
 ]
 
 export const BUILT_IN_THEMES: ThemeDefinition[] = BASE_THEMES.map((theme) => ({

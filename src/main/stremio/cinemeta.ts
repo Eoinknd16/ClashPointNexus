@@ -149,9 +149,11 @@ export async function fetchCastAndCrew(
   imdbRating: string | null
   imdbId: string | null
   description: string | null
+  background: string | null
 }> {
   const meta = await fetchMetaRaw(type, id)
   return {
+    background: meta?.background ?? null,
     cast: meta?.cast ?? [],
     director: meta?.director ?? [],
     runtime: meta?.runtime ?? null,
