@@ -2,6 +2,35 @@ import { useMemo } from 'react'
 import { Play } from 'lucide-react'
 import type { CatalogItem } from '@shared/stremioTypes'
 
+/** Anything a theme layout can show: a show, a game, an app. */
+export interface ShellItem {
+  id: string
+  name: string
+  /** Tall art (posters, box art). */
+  poster: string | null
+  /** Wide art for backgrounds and wide cards. */
+  art?: string | null
+  logo?: string | null
+  meta?: string
+  description?: string | null
+  /** Small label over the title on Home ("CONTINUE · S2 E7"). */
+  kicker?: string
+  progress?: number | null
+}
+
+export function fromCatalog(m: CatalogItem): ShellItem {
+  const tt = /^tt\d+/.test(m.id)
+  return {
+    id: m.id,
+    name: m.name,
+    poster: m.poster,
+    art: tt ? `https://images.metahub.space/background/medium/${m.id}/img` : m.poster,
+    logo: tt ? `https://images.metahub.space/logo/medium/${m.id}/img` : null,
+    meta: [m.year, m.genres.slice(0, 2).join(' · ')].filter(Boolean).join('  ·  '),
+    description: m.description
+  }
+}
+
 /**
  * The theme layouts for Movies & TV on PC, the same ones the phone and TVs have. The screen keeps
  * doing the navigation (left/right = titles, up/down = rows, OK = open); this only draws it.
@@ -9,7 +38,7 @@ import type { CatalogItem } from '@shared/stremioTypes'
 export interface ThemedRow {
   key: string
   label: string
-  items: CatalogItem[]
+  items: ShellItem[]
 }
 
 interface Props {
@@ -22,19 +51,18 @@ interface Props {
   onPick: (row: number, col: number) => void
   onOpen: (row: number, col: number) => void
   onPlay: (row: number, col: number) => void
+  /** Games: the crate shows a disc instead of a record. */
+  disc?: boolean
+  /** Label for the play button. */
+  playLabel?: string
 }
 
-/** Wide artwork for a title (Cinemeta's background), falling back to its poster. */
-export function artOf(m: CatalogItem | undefined): string | undefined {
-  if (!m) return undefined
-  if (/^tt\d+/.test(m.id)) return `https://images.metahub.space/background/medium/${m.id}/img`
-  return m.poster ?? undefined
+/** Wide artwork for an item, falling back to its poster. */
+export function artOf(m: ShellItem | undefined): string | undefined {
+  return (m?.art ?? m?.poster) || undefined
 }
-function logoOf(m: CatalogItem): string | undefined {
-  return /^tt\d+/.test(m.id) ? `https://images.metahub.space/logo/medium/${m.id}/img` : undefined
-}
-function meta(m: CatalogItem): string {
-  return [m.year, m.genres.slice(0, 2).join(' · ')].filter(Boolean).join('  ·  ')
+function meta(m: ShellItem): string {
+  return m.meta ?? ''
 }
 
 /** Shells that replace the row list (rows itself is the ordinary list). */
@@ -54,13 +82,13 @@ export function ThemedBrowse(p: Props): JSX.Element | null {
   return <Constellation {...p} i={i} m={m} />
 }
 
-type Inner = Props & { i: number; m: CatalogItem }
+type Inner = Props & { i: number; m: ShellItem }
 
 function Buttons({ p, i, cls = 'rounded-xl', fill = 'bg-white text-black', mono = false }: { p: Props; i: number; cls?: string; fill?: string; mono?: boolean }): JSX.Element {
   return (
     <div className={`flex gap-3 ${mono ? 'font-mono' : ''}`}>
       <button onClick={() => p.onPlay(p.rowIndex, i)} className={`flex h-12 items-center gap-2 px-6 font-bold ${cls} ${fill}`}>
-        <Play className="h-4 w-4" fill="currentColor" /> {mono ? 'PLAY' : 'Play'}
+        <Play className="h-4 w-4" fill="currentColor" /> {mono ? (p.playLabel ?? 'Play').toUpperCase() : (p.playLabel ?? 'Play')}
       </button>
       <button onClick={() => p.onOpen(p.rowIndex, i)} className={`h-12 px-6 font-semibold ring-1 ring-white/20 ${cls} bg-white/10`}>
         {mono ? 'MORE' : 'More info'}
@@ -113,7 +141,7 @@ function Cinema(p: Inner & { centered: boolean; list: boolean }): JSX.Element {
               className={`shrink-0 overflow-hidden rounded-lg bg-surface transition-transform duration-200 ${k === i ? 'scale-105' : 'opacity-80'} ${Ring(k === i, p.active)}`}
               style={{ width: cw, height: wide ? cw * 0.5625 : cw * 1.5 }}
             >
-              <img src={(wide ? artOf(it) : it.poster) ?? undefined} alt="" loading="lazy" className="h-full w-full object-cover" />
+              <img src={(wide ? artOf(it) : (it.poster ?? artOf(it))) ?? undefined} alt="" loading="lazy" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>
@@ -122,8 +150,8 @@ function Cinema(p: Inner & { centered: boolean; list: boolean }): JSX.Element {
   )
 }
 
-function Logo({ m, className = '' }: { m: CatalogItem; className?: string }): JSX.Element {
-  const logo = logoOf(m)
+function Logo({ m, className = '' }: { m: ShellItem; className?: string }): JSX.Element {
+  const logo = m.logo
   return logo ? (
     <img
       src={logo}
@@ -157,15 +185,21 @@ function Crate(p: Inner): JSX.Element {
       </div>
       <div className="mt-8 flex items-center gap-16">
         <div className="relative h-[320px] w-[440px] shrink-0">
-          <div className="absolute right-0 top-[10px] h-[300px] w-[300px] rounded-full bg-[repeating-radial-gradient(circle,#161616_0_3px,#0d0d0d_3px_6px)] shadow-2xl">
-            <div className="absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-2" />
-          </div>
+          {p.disc ? (
+            <div className="absolute right-0 top-[10px] h-[300px] w-[300px] rounded-full bg-[conic-gradient(from_30deg,#c9d6e3,#8fa3b8,#e8eef4,#9fb0c2,#c9d6e3)] shadow-2xl">
+              <div className="absolute left-1/2 top-1/2 h-20 w-20 -translate-x-1/2 -translate-y-1/2 rounded-full border-[10px] border-[#ddd] bg-bg" />
+            </div>
+          ) : (
+            <div className="absolute right-0 top-[10px] h-[300px] w-[300px] rounded-full bg-[repeating-radial-gradient(circle,#161616_0_3px,#0d0d0d_3px_6px)] shadow-2xl">
+              <div className="absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-2" />
+            </div>
+          )}
           <div key={m.id} className="nx-rise absolute left-0 top-0 h-[320px] w-[320px] overflow-hidden rounded-md ring-2 ring-accent">
-            <img src={m.poster ?? undefined} alt="" className="h-full w-full object-cover" />
+            <img src={(m.poster ?? artOf(m)) ?? undefined} alt="" className="h-full w-full object-cover" />
           </div>
         </div>
         <div key={`n${m.id}`} className="nx-rise flex max-w-[620px] flex-col gap-3">
-          <span className="text-sm font-extrabold tracking-[0.2em] text-accent">LINER NOTES · {row.label.toUpperCase()}</span>
+          <span className="text-sm font-extrabold tracking-[0.2em] text-accent">{m.kicker ?? `${p.disc ? 'IN THE TRAY' : 'LINER NOTES'} · ${row.label.toUpperCase()}`}</span>
           <h1 className="text-6xl font-black leading-none">{m.name}</h1>
           <span className="text-white/60">{meta(m)}</span>
           {m.description && <p className="line-clamp-3 text-lg text-white/75">{m.description}</p>}
@@ -182,7 +216,7 @@ function Crate(p: Inner): JSX.Element {
               className={`h-[180px] w-[130px] shrink-0 overflow-hidden rounded-md bg-surface transition-transform duration-300 ${Ring(k === i, p.active)}`}
               style={{ transform: k === i ? 'translateY(-16px)' : `rotateY(${k < i ? -28 : 28}deg)` }}
             >
-              <img src={it.poster ?? undefined} alt="" loading="lazy" className="h-full w-full object-cover" />
+              <img src={(it.poster ?? artOf(it)) ?? undefined} alt="" loading="lazy" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>
@@ -202,7 +236,7 @@ function Guide(p: Inner): JSX.Element {
           <img key={m.id} src={artOf(m)} alt="" className="nx-rise h-full w-full object-cover" />
         </div>
         <div className="flex flex-col gap-3">
-          <span className="text-sm font-bold text-accent">NOW ON YOUR GUIDE</span>
+          <span className="text-sm font-bold text-accent">{m.kicker ?? 'NOW ON YOUR GUIDE'}</span>
           <h1 className="text-5xl font-bold uppercase leading-tight">{m.name}</h1>
           <span className="text-white/60">{meta(m)}</span>
           {m.description && <p className="line-clamp-3 max-w-[720px] text-white/70">{m.description}</p>}
@@ -269,7 +303,7 @@ function Coverflow(p: Inner): JSX.Element {
                 zIndex: 10 - Math.abs(off)
               }}
             >
-              <img src={it.poster ?? undefined} alt="" loading="lazy" className="h-full w-full object-cover" />
+              <img src={(it.poster ?? artOf(it)) ?? undefined} alt="" loading="lazy" className="h-full w-full object-cover" />
             </button>
           )
         })}
@@ -401,3 +435,46 @@ function Constellation(p: Inner): JSX.Element {
     </div>
   )
 }
+
+/** Classic: every row on screen at once (Home and Games; Movies & TV has its own list). */
+export function ClassicRows(p: Props & { wideRows?: Set<number> }): JSX.Element {
+  return (
+    <div className="flex h-full flex-col gap-7 overflow-y-auto pb-6">
+      {p.rows.map((r, rk) => {
+        const wide = p.wideRows?.has(rk) ?? false
+        const first = rk === p.rowIndex ? Math.max(0, p.colIndex - 5) : 0
+        return (
+          <div key={r.key} className="flex flex-col gap-3" ref={(el) => { if (rk === p.rowIndex && el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }}>
+            <span className="text-2xl font-extrabold">{r.label}</span>
+            <div className="flex gap-4 overflow-hidden p-1">
+              {r.items.slice(first, first + 12).map((it, kk) => {
+                const k = first + kk
+                const on = p.active && rk === p.rowIndex && k === p.colIndex
+                return (
+                  <button
+                    key={it.id}
+                    onMouseEnter={() => p.onPick(rk, k)}
+                    onClick={() => p.onOpen(rk, k)}
+                    className="flex shrink-0 flex-col gap-2 text-left"
+                    style={{ width: wide ? 260 : 160 }}
+                  >
+                    <span className={`relative block overflow-hidden rounded-xl bg-surface transition-transform duration-200 ${on ? 'scale-105 ring-[3px] ring-white' : ''}`} style={{ height: wide ? 146 : 240 }}>
+                      <img src={(wide ? artOf(it) : (it.poster ?? artOf(it))) ?? undefined} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      {it.progress != null && it.progress > 0 && (
+                        <span className="absolute inset-x-0 bottom-0 h-1 bg-white/25"><span className="block h-1 bg-accent" style={{ width: `${it.progress}%` }} /></span>
+                      )}
+                    </span>
+                    <span className="truncate text-sm text-white/80">{it.name}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Shells Home and Games take over with (rows included: Classic). */
+export const HOME_SHELLS = new Set(['rows', 'crate', 'guide', 'coverflow', 'magazine', 'constellation', 'cinema-center'])
