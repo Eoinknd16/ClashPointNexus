@@ -103,6 +103,12 @@ export interface LauncherApi {
     save: (entry: WatchProgress) => Promise<void>
     clear: (type: CatalogType, id: string) => Promise<void>
   }
+  /** The Stremio account (only its login key is kept): shares watch progress with the TVs and phone. */
+  stremioAccount: {
+    get: () => Promise<{ email: string | null }>
+    login: (email: string, password: string) => Promise<{ ok: true; email: string } | { ok: false; error: string }>
+    logout: () => Promise<void>
+  }
   library: {
     list: () => Promise<LibraryEntry[]>
     has: (type: CatalogType, id: string) => Promise<boolean>
