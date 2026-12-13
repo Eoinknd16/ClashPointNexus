@@ -102,6 +102,8 @@ export interface ExtendedMeta {
    * (Continue Watching, Library, search results all can) — same idea as the
    * existing release-date backfill. */
   description: string | null
+  /** Wide art for the title page's full-screen backdrop. */
+  background: string | null
 }
 
 /** Season/episode number order — season 0 ("Specials") sorts last, not first. */

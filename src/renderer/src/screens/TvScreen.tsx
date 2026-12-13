@@ -1910,7 +1910,7 @@ export function TvScreen(): JSX.Element {
   })()
 
   return (
-    <SectionShell active="tv">
+    <SectionShell active="tv" backdrop={selectedItem ? (extendedMeta?.background ?? null) : undefined}>
       <div className="relative flex h-full">
       <motion.div layout className="flex flex-1 flex-col gap-6 overflow-hidden">
         {(inEpisodesView || zone === 'myTvHome') && (

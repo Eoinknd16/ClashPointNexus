@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { SystemBar, type Section } from './SystemBar'
+import { Backdrop } from './Backdrop'
 import { emitNav } from '../input/navBus'
 import { useNavigationStore, type ScreenId } from '../state/navigationStore'
 
@@ -13,12 +14,15 @@ import { useNavigationStore, type ScreenId } from '../state/navigationStore'
 export function SectionShell({
   active,
   children,
-  padded = true
+  padded = true,
+  backdrop
 }: {
   active: ScreenId
   children: ReactNode
   /** False for edge-to-edge content (the browser). */
   padded?: boolean
+  /** Full-screen art behind the section (a title page), cross-fading like Home. */
+  backdrop?: string | null
 }): JSX.Element {
   const goTo = useNavigationStore((s) => s.goTo)
   const goHome = useNavigationStore((s) => s.goHome)
@@ -30,6 +34,7 @@ export function SectionShell({
 
   return (
     <div className="relative flex h-screen w-screen flex-col overflow-hidden bg-[#050507] text-white">
+      {backdrop !== undefined && <Backdrop url={backdrop} />}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"
