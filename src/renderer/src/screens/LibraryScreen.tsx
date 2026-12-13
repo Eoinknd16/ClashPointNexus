@@ -1,3 +1,4 @@
+import { SectionShell } from '../components/SectionShell'
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Film, Gamepad2, Tv } from 'lucide-react'
 import { CategoryRow } from '../components/CategoryRow'
@@ -218,14 +219,9 @@ export function LibraryScreen(): JSX.Element {
   }, 'library')
 
   return (
-    <div className="flex h-screen flex-col gap-6 bg-bg px-10 py-8">
-      <header className="flex items-center gap-4">
-        <BackButton label="Home" onClick={goHome} />
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Library</h1>
-          <p className="text-sm text-muted">Your favorite games, your shows, and what you're watching.</p>
-        </div>
-      </header>
+    <SectionShell active="library">
+      <div className="flex h-full flex-col gap-6">
+      <p className="text-sm text-white/50">Your favorite games, your shows, and what you're watching.</p>
 
       <div className="flex flex-1 flex-col gap-8 overflow-y-auto p-2">
         {sections.length === 0 && (
@@ -255,5 +251,6 @@ export function LibraryScreen(): JSX.Element {
 
       <footer className="text-sm text-muted">{message}</footer>
     </div>
+    </SectionShell>
   )
 }

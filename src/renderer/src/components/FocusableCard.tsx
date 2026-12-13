@@ -128,10 +128,15 @@ export function FocusableCard({
       animate={{ scale: focused ? cardMotion.scaleFocus : 1, y: focused ? -cardMotion.lift : 0 }}
       whileTap={{ scale: focused ? cardMotion.scaleFocus * 0.97 : cardMotion.tapScale }}
       transition={{ type: 'spring', stiffness: cardMotion.stiffness, damping: cardMotion.damping }}
+      style={{
+        boxShadow: focused
+          ? '0 0 0 3px #fff, 0 24px 60px -12px rgb(var(--color-accent) / 0.55), 0 10px 24px rgba(0,0,0,0.5)'
+          : '0 10px 24px -12px rgba(0,0,0,0.6)'
+      }}
       className={`relative flex w-full ${aspectClass} shrink-0 flex-col justify-end overflow-hidden rounded-card ring-1 transition-shadow duration-200 ${
         onClick ? 'cursor-pointer' : ''
       } ${
-        focused ? 'z-20 shadow-focus ring-2 ring-accent' : 'z-0 ring-accent/25'
+        focused ? 'z-20 ring-0' : 'z-0 ring-white/10'
       } ${showImage || showIcon ? 'bg-surface' : focused ? 'bg-surface-hi' : 'bg-surface'}`}
     >
       {showImage && (

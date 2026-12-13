@@ -16,7 +16,8 @@ export const SECTIONS: Section[] = [
   { id: 'games', label: 'Games' },
   { id: 'apps', label: 'Apps' },
   { id: 'library', label: 'Library' },
-  { id: 'store', label: 'Store' }
+  { id: 'store', label: 'Market' },
+  { id: 'devices', label: 'Devices' }
 ]
 
 interface Props {
@@ -58,7 +59,8 @@ export function SystemBar({ active, focusedTab, focusedExtra, onPick, onSearch, 
   const [weather, setWeather] = useState<WeatherData | null>(null)
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null)
-  const activeIndex = Math.max(0, SECTIONS.findIndex((s) => s.id === active))
+  // -1 for screens that aren't tabs (Settings, Files, Browse): no pill then.
+  const activeIndex = SECTIONS.findIndex((s) => s.id === active)
 
   useEffect(() => {
     window.api.weather
@@ -70,8 +72,8 @@ export function SystemBar({ active, focusedTab, focusedExtra, onPick, onSearch, 
   // The pill sits under the active tab; its size comes from the real tab,
   // so it fits whatever font the theme uses.
   useLayoutEffect(() => {
-    const el = tabRefs.current[activeIndex]
-    if (el) setPill({ left: el.offsetLeft, width: el.offsetWidth })
+    const el = activeIndex >= 0 ? tabRefs.current[activeIndex] : null
+    setPill(el ? { left: el.offsetLeft, width: el.offsetWidth } : null)
   }, [activeIndex])
 
   const ring = 'ring-2 ring-white ring-offset-2 ring-offset-transparent'
@@ -136,7 +138,9 @@ export function SystemBar({ active, focusedTab, focusedExtra, onPick, onSearch, 
         <button
           onClick={onSettings}
           aria-label="Settings"
-          className={`-m-1 rounded-full p-1 text-white/80 transition-colors hover:text-white ${
+          className={`-m-1 rounded-full p-1 transition-colors hover:text-white ${
+            active === 'settings' ? 'bg-white text-black' : 'text-white/80'
+          } ${
             focusedExtra === 'settings' ? ring : ''
           }`}
         >

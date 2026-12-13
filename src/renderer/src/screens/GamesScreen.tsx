@@ -1,3 +1,4 @@
+import { SectionShell } from '../components/SectionShell'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
@@ -600,14 +601,23 @@ export function GamesScreen(): JSX.Element {
   }, 'games')
 
   const selectedCard = selectedGame ? toCardItem(selectedGame) : null
+  // The big band at the top follows the focused game, or the first one.
+  const heroGame = (zone === 'grid' || zone === 'detail' ? games[gridIndex] : undefined) ?? games[0] ?? null
 
   return (
-    <div className="relative flex h-screen bg-bg">
-      <motion.div layout className="flex flex-1 flex-col gap-6 overflow-hidden px-10 py-8">
-        <header className="flex items-center gap-4">
-          <BackButton label="Home" onClick={goHome} />
-          <h1 className="text-3xl font-bold tracking-tight">Games</h1>
-        </header>
+    <SectionShell active="games">
+    <div className="relative flex h-full">
+      <motion.div layout className="flex flex-1 flex-col gap-5 overflow-hidden">
+        {heroGame && (
+          <GameHero
+            game={heroGame}
+            onPlay={() => launchOrInstall(heroGame, setMessage)}
+            onDetails={() => {
+              setSelectedGame(heroGame)
+              setZone('detail')
+            }}
+          />
+        )}
 
         <div className="flex gap-3">
           {FILTERS.map((f, i) => {
@@ -623,8 +633,8 @@ export function GamesScreen(): JSX.Element {
                   setGridIndex(0)
                 }}
                 className={`flex cursor-pointer items-center gap-2 rounded-full px-5 py-2 text-sm font-medium transition-colors ${
-                  filter === f && !searchQuery ? 'bg-accent text-white' : 'bg-surface text-muted'
-                } ${zone === 'filters' && filterIndex === i ? 'ring-2 ring-accent ring-offset-2 ring-offset-bg' : ''}`}
+                  filter === f && !searchQuery ? 'bg-white text-black' : 'bg-white/[0.07] text-white/70 hover:text-white'
+                } ${zone === 'filters' && filterIndex === i ? 'ring-2 ring-white ring-offset-2 ring-offset-black' : ''}`}
               >
                 {Icon && <Icon className="h-4 w-4" />}
                 {filterLabel(f)}
@@ -638,10 +648,10 @@ export function GamesScreen(): JSX.Element {
               openKeyboard(searchQuery)
             }}
             className={`flex cursor-pointer items-center gap-2 rounded-full px-5 py-2 text-sm font-medium transition-colors ${
-              searchQuery ? 'bg-accent text-white' : 'bg-surface text-muted'
+              searchQuery ? 'bg-white text-black' : 'bg-white/[0.07] text-white/70 hover:text-white'
             } ${
               zone === 'filters' && filterIndex === FILTERS.length
-                ? 'ring-2 ring-accent ring-offset-2 ring-offset-bg'
+                ? 'ring-2 ring-white ring-offset-2 ring-offset-black'
                 : ''
             }`}
           >
@@ -714,7 +724,7 @@ export function GamesScreen(): JSX.Element {
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: 60, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-            className="shadow-panel relative flex w-[420px] shrink-0 flex-col gap-6 overflow-y-auto bg-surface p-8"
+            className="relative ml-6 flex w-[420px] shrink-0 flex-col gap-6 overflow-y-auto rounded-3xl bg-[rgba(14,14,20,0.9)] p-8 ring-1 ring-white/10"
           >
             <CloseButton
               className="absolute right-6 top-6 z-10"
@@ -835,7 +845,7 @@ export function GamesScreen(): JSX.Element {
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: 60, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-            className="shadow-panel relative flex w-[460px] shrink-0 flex-col gap-4 overflow-y-auto bg-surface p-8"
+            className="relative ml-6 flex w-[460px] shrink-0 flex-col gap-4 overflow-y-auto rounded-3xl bg-[rgba(14,14,20,0.9)] p-8 ring-1 ring-white/10"
           >
             <CloseButton
               className="absolute right-6 top-6 z-10"
@@ -927,6 +937,68 @@ export function GamesScreen(): JSX.Element {
           onClose={() => setRunningPlugin(null)}
         />
       )}
+    </div>
+    </SectionShell>
+  )
+}
+
+/** The band across the top of Games: the focused game's wide art, name,
+ * playtime and status, with Play right there. */
+function GameHero({
+  game,
+  onPlay,
+  onDetails
+}: {
+  game: GameEntry
+  onPlay: () => void
+  onDetails: () => void
+}): JSX.Element {
+  const [artFailed, setArtFailed] = useState(false)
+  useEffect(() => setArtFailed(false), [game.id])
+  const art = game.imageAppId
+    ? `https://cdn.akamai.steamstatic.com/steam/apps/${game.imageAppId}/library_hero.jpg`
+    : game.imageDataUrl
+  const status = gameStatusLabel(game)
+  return (
+    <div className="relative h-[260px] shrink-0 overflow-hidden rounded-3xl bg-white/[0.04] ring-1 ring-white/10">
+      {art && !artFailed && (
+        <img
+          key={game.id}
+          src={art}
+          alt=""
+          onError={() => setArtFailed(true)}
+          className="nx-backdrop-layer h-full w-full object-cover"
+          style={{ inset: 0 }}
+        />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/60 to-transparent" />
+      <div key={game.id} className="nx-rise absolute inset-y-0 left-0 flex w-[640px] flex-col justify-center gap-3 px-10">
+        <div className="flex flex-wrap gap-2 text-xs font-bold">
+          <span className="rounded-md bg-white/15 px-2.5 py-1">{game.launch.type === 'steam' ? 'STEAM' : 'SHORTCUT'}</span>
+          {status && <span className="rounded-md bg-accent px-2.5 py-1 text-white">{status.toUpperCase()}</span>}
+          {game.favorite && <span className="rounded-md bg-white/15 px-2.5 py-1">FAVORITE</span>}
+        </div>
+        <h2 className="line-clamp-2 text-5xl font-black leading-none tracking-tight">{game.name}</h2>
+        <div className="flex gap-6 text-sm text-white/70">
+          <span>{formatPlaytime(game.playtimeForeverMinutes)}</span>
+          <span>{formatLastPlayed(game.lastPlayed)}</span>
+        </div>
+        <div className="mt-1 flex gap-3">
+          <button
+            onClick={onPlay}
+            className="flex h-12 items-center gap-2 rounded-xl bg-white px-6 font-bold text-black transition-transform hover:-translate-y-0.5"
+          >
+            <Play className="h-4 w-4" fill="currentColor" />
+            {game.installed || game.launch.type !== 'steam' ? 'Play' : 'Install'}
+          </button>
+          <button
+            onClick={onDetails}
+            className="h-12 rounded-xl bg-white/15 px-5 font-semibold ring-1 ring-white/10 transition-transform hover:-translate-y-0.5"
+          >
+            Details &amp; achievements
+          </button>
+        </div>
+      </div>
     </div>
   )
 }
