@@ -1,9 +1,7 @@
 import { SectionShell } from '../components/SectionShell'
 import { useEffect, useRef, useState } from 'react'
 import type { WebviewTag } from 'electron'
-import { ChevronLeft, ChevronRight, FolderOpen, Palette, Puzzle, RefreshCw, RotateCw, ShoppingCart } from 'lucide-react'
-import { CategoryRow } from '../components/CategoryRow'
-import { FocusableCard, type CardItem } from '../components/FocusableCard'
+import { ChevronLeft, ChevronRight, FolderOpen, Palette, Puzzle, RefreshCw, RotateCw, ShoppingCart, Tv } from 'lucide-react'
 import { BackButton } from '../components/NavButtons'
 import { useNavListener } from '../input/useNavListener'
 import { PluginStorePanel } from '../plugins/PluginStorePanel'
@@ -11,7 +9,8 @@ import { useNavigationStore } from '../state/navigationStore'
 import { useStatusStore } from '../state/statusStore'
 import { useThemeStore } from '../state/themeStore'
 import { openThemesFolder, rescanThemesFolder } from '../themes/themeFolderActions'
-import { COMMUNITY_THEMES_REPO, type CommunityThemeSummary, type ThemeDefinition } from '@shared/themeTypes'
+import { BUILT_IN_THEMES, DEFAULT_THEME_ID } from '../themes/builtInThemes'
+import { COMMUNITY_THEMES_REPO, type CommunityThemeSummary } from '@shared/themeTypes'
 
 const STORE_URL = 'https://store.steampowered.com'
 const SCROLL_STEP = 160
@@ -27,41 +26,50 @@ function cursorTransform(x: number, y: number): string {
 // comment on "My Themes" for why. Active is still worth showing (real
 // information about what's already selected), but there's no "Tap to
 // Apply" implication for anything else here anymore.
-function themeToCardItem(theme: ThemeDefinition, activeThemeId: string): CardItem {
-  const accent = theme.vars['--color-accent'] ?? '91 140 255'
-  const accent2 = theme.vars['--color-accent-2'] ?? '160 107 255'
-  return {
-    id: `theme:${theme.id}`,
-    title: theme.name,
-    subtitle: theme.id === activeThemeId ? 'Active' : undefined,
-    imageUrl: theme.heroImage,
-    icon: Palette,
-    iconColors: [`rgb(${accent})`, `rgb(${accent2})`]
-  }
+/** The built-in PC theme for an official theme folder, if there is one. */
+function builtInId(folder: string): string | null {
+  const id = folder === 'Nexus' ? DEFAULT_THEME_ID : folder.toLowerCase()
+  return BUILT_IN_THEMES.some((t) => t.id === id) ? id : null
 }
 
-function communityThemeToCardItem(theme: CommunityThemeSummary): CardItem {
-  return {
-    id: `community:${theme.folder}`,
-    title: theme.name,
-    subtitle: 'Tap to Install',
-    imageUrl: theme.previewUrl ?? undefined,
-    icon: Palette,
-    gradientDirection: 'bg-gradient-to-br'
-  }
+/** One line for each official theme on the Market cards. */
+const THEME_BLURBS: Record<string, string> = {
+  Nexus: 'The default: full-screen art and one row at a time.',
+  Classic: 'Every row on screen at once, like Stremio.',
+  'Crimson-Cinema': 'Black and red, wide artwork, one row under the art.',
+  'Crimson-Spotlight': 'Huge backdrop with the row centred under it.',
+  'Crimson-Channels': 'Crimson with the row names down the side.',
+  'Record-Crate': 'Flick through sleeves; the one you are on slides out.',
+  'Late-Night-Guide': 'Every row is a channel on a TV guide.',
+  'Holo-Deck': 'A glowing 3D cover-flow, one row at a time.',
+  'The-Weekly': 'A magazine: cover story, top five, next issue.',
+  Constellation: 'Each row is a constellation; stars bloom into cards.'
 }
-
-// Quick-action pills below the Themes row — not FocusableCards (there's no
-// artwork to show), just simple focusable pills like Home's top nav.
-type ActionId = 'openThemesFolder' | 'rescanThemesFolder'
-const ACTIONS: Array<{ id: ActionId; label: string; icon: typeof FolderOpen }> = [
-  { id: 'openThemesFolder', label: 'Open Themes Folder', icon: FolderOpen },
-  { id: 'rescanThemesFolder', label: 'Rescan Themes Folder', icon: RefreshCw }
-]
 
 type View = 'hub' | 'steamStore'
-type HubRow = 'steam' | 'plugins' | 'themes' | 'community' | 'actions'
-const HUB_ROWS: HubRow[] = ['steam', 'plugins', 'themes', 'community', 'actions']
+type Chip = 'all' | 'themes' | 'addons' | 'games'
+const CHIPS: Array<{ id: Chip; label: string }> = [
+  { id: 'all', label: 'Everything' },
+  { id: 'themes', label: 'Themes' },
+  { id: 'addons', label: 'Addons & modules' },
+  { id: 'games', label: 'Games' }
+]
+const GRID_COLS = 4
+
+/** One card on the Market grid. */
+interface MarketItem {
+  key: string
+  kind: 'theme' | 'mytheme' | 'plugins' | 'steam' | 'live' | 'action'
+  chip: Exclude<Chip, 'all'>
+  name: string
+  by: string
+  desc: string
+  runsOn: string
+  status: string
+  image?: string
+  icon: typeof Palette
+  act: () => void
+}
 
 /**
  * The mockup's "Store" nav item, rebuilt as its own real page instead of
@@ -89,10 +97,14 @@ export function StoreScreen(): JSX.Element {
 
   const [view, setView] = useState<View>('hub')
   const [showPluginStore, setShowPluginStore] = useState(false)
-  const [rowIndex, setRowIndex] = useState(0)
-  const [colIndex, setColIndex] = useState(0)
+  const goTo = useNavigationStore((s) => s.goTo)
+  // Focus: 'hero' (its two buttons), 'chips', or the grid.
+  const [zone, setZone] = useState<'hero' | 'chips' | 'grid'>('hero')
+  const [heroIndex, setHeroIndex] = useState(0)
+  const [chip, setChip] = useState<Chip>('all')
+  const [gridIndex, setGridIndex] = useState(0)
   const [communityThemes, setCommunityThemes] = useState<CommunityThemeSummary[]>([])
-  const rowRefs = useRef<Array<HTMLDivElement | null>>([])
+  const gridRefs = useRef<Array<HTMLDivElement | null>>([])
 
   const webviewRef = useRef<WebviewTag | null>(null)
   const viewportRef = useRef<HTMLDivElement | null>(null)
@@ -104,24 +116,69 @@ export function StoreScreen(): JSX.Element {
     window.api.settings.listCommunityThemes().then(setCommunityThemes).catch(() => setCommunityThemes([]))
   }, [])
 
-  const themeCards = customThemes.map((theme) => themeToCardItem(theme, themeId))
-  const communityThemeCards = communityThemes.map(communityThemeToCardItem)
-
-  const rowLength = (row: HubRow): number => {
-    if (row === 'steam') return 1
-    if (row === 'plugins') return 1
-    if (row === 'themes') return themeCards.length
-    if (row === 'community') return communityThemeCards.length
-    return ACTIONS.length
-  }
-  const clampedRowIndex = Math.min(rowIndex, HUB_ROWS.length - 1)
-  const activeRow = HUB_ROWS[clampedRowIndex]
-  const clampedColIndex = Math.min(colIndex, Math.max(0, rowLength(activeRow) - 1))
+  const installed = new Set(customThemes.map((t) => t.name))
+  const allItems: MarketItem[] = [
+    {
+      key: 'live', kind: 'live', chip: 'addons', name: 'Live TV', by: 'ClashPoint', runsOn: 'PC · Android · Samsung · Fire TV',
+      desc: 'Your own M3U playlists as a TV box, with a guide.', status: 'Installed', icon: Tv, act: () => goTo('live')
+    },
+    {
+      key: 'plugins', kind: 'plugins', chip: 'addons', name: 'Plugins', by: 'Community · reviewed by ClashPoint', runsOn: 'PC',
+      desc: 'Extra panels and tools for Nexus on PC.', status: 'Browse', icon: Puzzle, act: () => setShowPluginStore(true)
+    },
+    {
+      key: 'steam', kind: 'steam', chip: 'games', name: 'Steam Store', by: 'Valve', runsOn: 'PC',
+      desc: 'Browse and buy games with the controller.', status: 'Open', icon: ShoppingCart, act: () => setView('steamStore')
+    },
+    ...communityThemes.map(
+      (t): MarketItem => ({
+        key: `c:${t.folder}`, kind: 'theme', chip: 'themes', name: t.name, by: 'ClashPoint themes', runsOn: 'Every Nexus',
+        desc: THEME_BLURBS[t.folder] ?? 'A full theme for every Nexus.',
+        status: builtInId(t.folder)
+          ? builtInId(t.folder) === themeId ? 'In use' : 'Use'
+          : installed.has(t.name) ? (customThemes.find((c) => c.name === t.name)?.id === themeId ? 'In use' : 'Use') : 'Get',
+        image: t.previewUrl ?? undefined, icon: Palette,
+        act: () => {
+          // The official themes are built into Nexus on PC (with their layouts): just switch to it.
+          const own = builtInId(t.folder)
+          if (own) {
+            setTheme(own)
+            setMessage(`Using ${t.name}`)
+            return
+          }
+          const mine = customThemes.find((c) => c.name === t.name)
+          if (mine) {
+            setTheme(mine.id)
+            setMessage(`Using ${mine.name}`)
+          } else void doInstallCommunityTheme(t)
+        }
+      })
+    ),
+    ...customThemes
+      .filter((t) => !communityThemes.some((c) => c.name === t.name))
+      .map(
+        (t): MarketItem => ({
+          key: `m:${t.id}`, kind: 'mytheme', chip: 'themes', name: t.name, by: 'Yours', runsOn: 'This PC', desc: 'A theme pack from your Themes folder.',
+          status: t.id === themeId ? 'In use' : 'Use', image: t.heroImage, icon: Palette, act: () => setTheme(t.id)
+        })
+      ),
+    {
+      key: 'folder', kind: 'action', chip: 'themes', name: 'Your Themes folder', by: 'This PC', runsOn: 'This PC',
+      desc: 'Drop a theme folder in and press Rescan.', status: 'Open', icon: FolderOpen, act: () => openThemesFolder()
+    },
+    {
+      key: 'rescan', kind: 'action', chip: 'themes', name: 'Rescan themes', by: 'This PC', runsOn: 'This PC',
+      desc: 'Pick up theme packs you added by hand.', status: 'Rescan', icon: RefreshCw,
+      act: () => void rescanThemesFolder(refreshCustomThemes, setMessage)
+    }
+  ]
+  const items = allItems.filter((i) => chip === 'all' || i.chip === chip)
+  const gi = Math.min(gridIndex, Math.max(0, items.length - 1))
 
   useEffect(() => {
-    if (view !== 'hub') return
-    rowRefs.current[clampedRowIndex]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-  }, [view, clampedRowIndex])
+    if (view !== 'hub' || zone !== 'grid') return
+    gridRefs.current[gi]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [view, zone, gi])
 
   useEffect(() => {
     if (view !== 'steamStore') return
@@ -203,30 +260,6 @@ export function StoreScreen(): JSX.Element {
     }
   }
 
-  function activateHubItem(row: HubRow, index: number): void {
-    if (row === 'steam') {
-      setView('steamStore')
-      return
-    }
-    if (row === 'plugins') {
-      setShowPluginStore(true)
-      return
-    }
-    // 'themes' (My Themes) intentionally has no activation of its own —
-    // it's a display of what's installed, not a second way to apply/manage
-    // a theme. That's Settings > Appearance's job.
-    if (row === 'themes') return
-    if (row === 'community') {
-      const summary = communityThemes[index]
-      if (summary) void doInstallCommunityTheme(summary)
-      return
-    }
-    const action = ACTIONS[index]
-    if (!action) return
-    if (action.id === 'openThemesFolder') openThemesFolder()
-    else void rescanThemesFolder(refreshCustomThemes, setMessage)
-  }
-
   useNavListener((action) => {
     if (view === 'steamStore') {
       switch (action) {
@@ -264,27 +297,46 @@ export function StoreScreen(): JSX.Element {
     }
 
     // view === 'hub'
+    if (action === 'back' || action === 'menu') return goHome()
+    if (zone === 'hero') {
+      if (action === 'left') setHeroIndex(0)
+      else if (action === 'right') setHeroIndex(1)
+      else if (action === 'down') setZone('chips')
+      else if (action === 'confirm') {
+        if (heroIndex === 0) goTo('live')
+        else setChip('addons')
+      }
+      return
+    }
+    if (zone === 'chips') {
+      const ci = CHIPS.findIndex((c) => c.id === chip)
+      if (action === 'left') setChip(CHIPS[Math.max(0, ci - 1)].id)
+      else if (action === 'right') setChip(CHIPS[Math.min(CHIPS.length - 1, ci + 1)].id)
+      else if (action === 'up') setZone('hero')
+      else if (action === 'down' || action === 'confirm') {
+        setGridIndex(0)
+        setZone('grid')
+      }
+      if (action === 'left' || action === 'right') setGridIndex(0)
+      return
+    }
     switch (action) {
-      case 'up':
-        setRowIndex((i) => Math.max(0, i - 1))
-        setColIndex(0)
-        return
-      case 'down':
-        setRowIndex((i) => Math.min(HUB_ROWS.length - 1, i + 1))
-        setColIndex(0)
-        return
       case 'left':
-        setColIndex((i) => Math.max(0, i - 1))
+        if (gi % GRID_COLS > 0) setGridIndex(gi - 1)
         return
       case 'right':
-        setColIndex((i) => Math.min(rowLength(activeRow) - 1, i + 1))
+        if (gi % GRID_COLS < GRID_COLS - 1 && gi < items.length - 1) setGridIndex(gi + 1)
+        return
+      case 'up':
+        if (gi < GRID_COLS) setZone('chips')
+        else setGridIndex(gi - GRID_COLS)
+        return
+      case 'down':
+        if (gi + GRID_COLS < items.length) setGridIndex(gi + GRID_COLS)
+        else if (Math.floor(gi / GRID_COLS) < Math.floor((items.length - 1) / GRID_COLS)) setGridIndex(items.length - 1)
         return
       case 'confirm':
-        activateHubItem(activeRow, clampedColIndex)
-        return
-      case 'back':
-      case 'menu':
-        goHome()
+        items[gi]?.act()
         return
       default:
         return
@@ -339,102 +391,109 @@ export function StoreScreen(): JSX.Element {
 
   return (
     <SectionShell active="store">
-      <div className="flex h-full flex-col gap-6">
-      <p className="text-sm text-white/50">
-        Games from Steam, and themes and addons for every Nexus. Everything listed here has been reviewed by ClashPoint.
-      </p>
-
-      <div className="flex flex-1 flex-col gap-8 overflow-y-auto p-[var(--tile-grow-pad)]">
-        <div ref={(el) => (rowRefs.current[0] = el)} className="w-96">
-          <FocusableCard
-            item={{
-              id: 'steam-store',
-              title: 'Steam Store',
-              subtitle: 'Browse and buy games',
-              icon: ShoppingCart,
-              iconColors: ['rgb(91 140 255)', 'rgb(160 107 255)']
-            }}
-            size="large"
-            focused={view === 'hub' && clampedRowIndex === 0}
-            onClick={() => activateHubItem('steam', 0)}
-          />
-        </div>
-
-        <div ref={(el) => (rowRefs.current[1] = el)} className="w-96">
-          <FocusableCard
-            item={{
-              id: 'plugin-store',
-              title: 'Plugin Store',
-              subtitle: 'Browse community plugins',
-              icon: Puzzle,
-              iconColors: ['rgb(160 107 255)', 'rgb(91 140 255)']
-            }}
-            size="large"
-            focused={view === 'hub' && clampedRowIndex === 1}
-            onClick={() => activateHubItem('plugins', 0)}
-          />
-        </div>
-
-        <div ref={(el) => (rowRefs.current[2] = el)}>
-          <CategoryRow
-            label="My Themes"
-            items={themeCards}
-            focused={clampedRowIndex === 2}
-            focusedIndex={clampedRowIndex === 2 ? clampedColIndex : 0}
-            aspect="landscape"
-            onSelect={(index) => {
-              setRowIndex(2)
-              setColIndex(index)
-              activateHubItem('themes', index)
-            }}
-          />
-        </div>
-
-        <div ref={(el) => (rowRefs.current[3] = el)} className="flex flex-col gap-3">
-          <CategoryRow
-            label="Community Themes"
-            items={communityThemeCards}
-            focused={clampedRowIndex === 3}
-            focusedIndex={clampedRowIndex === 3 ? clampedColIndex : 0}
-            aspect="landscape"
-            onSelect={(index) => {
-              setRowIndex(3)
-              setColIndex(index)
-              activateHubItem('community', index)
-            }}
-          />
-          <p className="px-1 text-xs text-muted">
-            Submitted by other players via github.com/{COMMUNITY_THEMES_REPO.owner}/
-            {COMMUNITY_THEMES_REPO.name}. Share your own from Settings' Appearance tab.
-          </p>
-        </div>
-
-        <div ref={(el) => (rowRefs.current[4] = el)} className="flex gap-3">
-          {ACTIONS.map((a, i) => (
-            <div
-              key={a.id}
-              onClick={() => {
-                setRowIndex(4)
-                setColIndex(i)
-                activateHubItem('actions', i)
-              }}
-              className={`flex cursor-pointer items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium ring-1 transition-colors ${
-                clampedRowIndex === 4 && clampedColIndex === i
-                  ? 'bg-surface-hi shadow-focus ring-2 ring-accent'
-                  : 'bg-surface text-muted ring-accent/15'
-              }`}
-            >
-              <a.icon className="h-4 w-4" />
-              {a.label}
+      <div className="flex h-full flex-col gap-6 overflow-y-auto p-1">
+        <div className="flex shrink-0 gap-6">
+          {/* Featured module */}
+          <div className="nx-rise relative flex flex-1 overflow-hidden rounded-[28px] bg-[radial-gradient(ellipse_at_75%_40%,rgba(60,80,255,0.55),rgba(20,20,60,0.6)_45%,rgba(12,12,18,0.9)_75%)] p-9 ring-1 ring-white/10">
+            <div className="relative z-10 flex max-w-[620px] flex-col gap-4">
+              <div className="flex gap-2">
+                <span className="rounded-md bg-white px-2.5 py-1 text-xs font-extrabold tracking-wider text-black">OFFICIAL MODULE</span>
+                <span className="rounded-md bg-white/10 px-2.5 py-1 text-xs font-bold tracking-wider text-white/80">PC · ANDROID · SAMSUNG · FIRE TV</span>
+              </div>
+              <h2 className="text-6xl font-black leading-none">Live TV</h2>
+              <p className="text-lg text-white/75">
+                Your own M3U playlists as a proper TV box: channel flicking, a full guide, and picking exactly which channels come in.
+              </p>
+              <div className="mt-1 flex gap-3">
+                <button
+                  onClick={() => goTo('live')}
+                  className={`h-12 rounded-xl bg-white px-6 font-bold text-black ${zone === 'hero' && heroIndex === 0 ? 'ring-2 ring-white ring-offset-2 ring-offset-black' : ''}`}
+                >
+                  Open Live TV
+                </button>
+                <button
+                  onClick={() => { setChip('addons'); setZone('grid'); setGridIndex(0) }}
+                  className={`h-12 rounded-xl bg-white/[0.08] px-6 font-semibold ring-1 ring-white/15 ${zone === 'hero' && heroIndex === 1 ? 'ring-2 ring-white ring-offset-2 ring-offset-black' : ''}`}
+                >
+                  All addons
+                </button>
+              </div>
             </div>
-          ))}
+            <div className="pointer-events-none absolute right-14 top-1/2 grid -translate-y-1/2 grid-cols-3 gap-3 opacity-90">
+              {Array.from({ length: 9 }, (_, k) => (
+                <div key={k} className={`h-14 w-28 rounded-lg ${k === 4 ? 'bg-accent' : 'bg-white/15'}`} />
+              ))}
+            </div>
+          </div>
+          {/* For addon makers */}
+          <div className="nx-rise flex w-[400px] shrink-0 flex-col gap-3 rounded-[28px] bg-white/[0.05] p-7 ring-1 ring-white/10">
+            <h3 className="text-2xl font-extrabold">Make an addon</h3>
+            <p className="text-sm text-white/65">
+              One manifest runs on every Nexus. ClashPoint reviews each addon and theme before it’s listed here.
+            </p>
+            <pre className="rounded-xl bg-black/50 p-4 font-mono text-xs text-white/80">{`"runs": ["pc","android","tv"],\n"needs": ["network"]`}</pre>
+            <p className="text-sm text-white/50">
+              Themes: github.com/{COMMUNITY_THEMES_REPO.owner}/{COMMUNITY_THEMES_REPO.name}
+            </p>
+          </div>
         </div>
+
+        <div className="flex shrink-0 gap-2">
+          {CHIPS.map((c) => (
+            <button
+              key={c.id}
+              onClick={() => { setChip(c.id); setGridIndex(0) }}
+              className={`rounded-full px-5 py-2 text-sm font-bold transition-colors ${
+                chip === c.id ? 'bg-white text-black' : 'bg-white/[0.07] text-white/70 hover:text-white'
+              } ${zone === 'chips' && chip === c.id ? 'ring-2 ring-white ring-offset-2 ring-offset-black' : ''}`}
+            >
+              {c.label}
+            </button>
+          ))}
+          <span className="ml-3 self-center text-sm text-white/40">{items.length} items</span>
+        </div>
+
+        <div className="grid shrink-0 grid-cols-4 gap-5 pb-6">
+          {items.map((it, k) => {
+            const on = zone === 'grid' && k === gi
+            return (
+              <div
+                key={it.key}
+                ref={(el) => (gridRefs.current[k] = el)}
+                onMouseEnter={() => { setZone('grid'); setGridIndex(k) }}
+                onClick={() => it.act()}
+                className={`flex cursor-pointer flex-col overflow-hidden rounded-2xl bg-white/[0.05] ring-1 ring-white/10 transition-transform duration-200 ${
+                  on ? 'scale-[1.03] bg-white/[0.09] shadow-[0_0_0_3px_#fff,0_18px_40px_rgba(0,0,0,0.5)]' : ''
+                }`}
+              >
+                <div className="relative aspect-[16/8] bg-gradient-to-br from-accent/40 to-accent-2/30">
+                  {it.image ? (
+                    <img src={it.image} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <it.icon className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 text-white/80" />
+                  )}
+                  <span
+                    className={`absolute right-3 top-3 rounded-full px-3 py-1 text-xs font-bold ${
+                      it.status === 'In use' || it.status === 'Installed' ? 'bg-black/70 text-white' : 'bg-white text-black'
+                    }`}
+                  >
+                    {it.status}
+                  </span>
+                </div>
+                <div className="flex flex-1 flex-col gap-1 p-4">
+                  <span className="truncate text-lg font-bold">{it.name}</span>
+                  <span className="truncate text-xs text-white/45">{it.by}</span>
+                  <span className="line-clamp-2 text-sm text-white/70">{it.desc}</span>
+                  <span className="mt-auto pt-2 text-[11px] font-bold tracking-wider text-white/40">{it.runsOn.toUpperCase()}</span>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+
+        <footer className="text-sm text-muted">{message}</footer>
+        {showPluginStore && <PluginStorePanel onClose={() => setShowPluginStore(false)} />}
       </div>
-
-      <footer className="text-sm text-muted">{message}</footer>
-
-      {showPluginStore && <PluginStorePanel onClose={() => setShowPluginStore(false)} />}
-    </div>
     </SectionShell>
   )
 }

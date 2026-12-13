@@ -13,6 +13,10 @@ export interface ThemeDefinition {
    * Home screen's tile id ("games", "tv", "browse", "files", "apps",
    * "desktop") — any tile not present here keeps its default flat color. */
   tileImages?: Record<string, string>
+  /** How Movies & TV is browsed: 'rows' (every row on screen), 'cinema' (one row under full-screen art;
+   * 'cinema-center' centres it), 'crate', 'guide', 'coverflow', 'magazine' or 'constellation'.
+   * Missing means rows. The same layouts as the phone and TVs. */
+  shell?: string
 }
 
 /** What a theme pack's theme.json may contain — image fields are plain
