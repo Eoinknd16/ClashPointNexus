@@ -112,3 +112,49 @@ body[data-cursor-visible='true'] * {
 ::-webkit-scrollbar {
   display: none;
 }
+
+/* ---- Nexus shell (new Home, system bar, Guide) ----
+   Only transform and opacity animate here: both stay on the compositor, so
+   none of this costs layout or paint per frame, even over a full-screen
+   backdrop. `prefers-reduced-motion` (Windows' "Animation effects" off)
+   turns the slow drift and the pulsing off. */
+@keyframes nx-kenburns {
+  from { transform: scale(1.04) translate3d(0, 0, 0); }
+  to { transform: scale(1.13) translate3d(-1.8%, -1.2%, 0); }
+}
+@keyframes nx-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes nx-rise {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes nx-slide-in {
+  from { opacity: 0; transform: translate3d(48px, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes nx-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+}
+@keyframes nx-spin { to { transform: rotate(360deg); } }
+@keyframes nx-sheen {
+  from { transform: translate3d(-40vw, 0, 0) rotate(18deg); }
+  to { transform: translate3d(140vw, 0, 0) rotate(18deg); }
+}
+.nx-backdrop-layer {
+  position: absolute;
+  inset: -4%;
+  background-size: cover;
+  background-position: center 20%;
+  animation: nx-fade-in 0.9s ease both, nx-kenburns 22s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+.nx-rise { animation: nx-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.nx-slide-in { animation: nx-slide-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.nx-breathe { animation: nx-breathe 3.2s ease-in-out infinite; }
+.nx-spin { animation: nx-spin 8s linear infinite; }
+.nx-sheen { animation: nx-sheen 11s linear infinite; }
+.nx-ease { transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .nx-backdrop-layer { animation: nx-fade-in 0.4s ease both; }
+  .nx-breathe, .nx-sheen, .nx-spin { animation: none; }
+}

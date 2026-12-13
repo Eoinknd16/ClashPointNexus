@@ -18,6 +18,8 @@ interface CinemetaMetaRaw {
   id: string
   name: string
   poster?: string
+  background?: string
+  logo?: string
   description?: string
   year?: string
   releaseInfo?: string
@@ -182,4 +184,40 @@ export async function fetchSeriesMeta(id: string): Promise<SeriesMeta> {
     .sort((a, b) => seasonSortKey(a.season) - seasonSortKey(b.season) || a.episode - b.episode)
 
   return { released: meta?.released ?? null, episodes }
+}
+
+/** Everything the new Home's hero needs for one title, from the same cached
+ * meta request the rest of the app already uses -- so a title that's been
+ * opened anywhere else costs nothing extra here. */
+export async function fetchHomeMeta(
+  type: CatalogType,
+  id: string
+): Promise<{
+  name: string
+  poster: string | null
+  background: string | null
+  logo: string | null
+  description: string | null
+  year: string | null
+  genres: string[]
+  cast: string[]
+  director: string[]
+  imdbRating: string | null
+  runtime: string | null
+} | null> {
+  const meta = await fetchMetaRaw(type, id)
+  if (!meta) return null
+  return {
+    name: meta.name,
+    poster: meta.poster ?? null,
+    background: meta.background ?? null,
+    logo: meta.logo ?? null,
+    description: meta.description ?? null,
+    year: meta.releaseInfo ?? meta.year ?? null,
+    genres: meta.genres ?? [],
+    cast: meta.cast ?? [],
+    director: meta.director ?? [],
+    imdbRating: meta.imdbRating ?? null,
+    runtime: meta.runtime ?? null
+  }
 }
