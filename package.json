@@ -41,13 +41,15 @@
     "appId": "com.eoinknd16.clashpointnexus",
     "productName": "ClashPoint Nexus",
     "directories": {
-      "output": "release"
+      "output": "release",
+      "buildResources": "build"
     },
     "files": [
       "out/**/*"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "build/icon.png"
     },
     "nsis": {
       "oneClick": false,
