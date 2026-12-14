@@ -108,6 +108,8 @@ const FIELD_LABELS: Record<string, string> = {
   steamId64: 'Steam ID64',
   omdbApiKey: 'OMDb API Key',
   tmdbApiKey: 'TMDb API Key',
+  stremioEmail: 'Stremio email',
+  stremioPassword: 'Stremio password (not saved)',
   createThemeName: 'New Theme Name'
 }
 
@@ -141,6 +143,10 @@ export function SettingsScreen(): JSX.Element {
   const [steamApiKey, setSteamApiKey] = useState('')
   const [omdbApiKey, setOmdbApiKey] = useState('')
   const [tmdbApiKey, setTmdbApiKey] = useState('')
+  // Stremio account: the password is only held here until you log in; only Stremio's login key is kept.
+  const [stremioAccount, setStremioAccount] = useState<string | null>(null)
+  const [stremioEmail, setStremioEmail] = useState('')
+  const [stremioPassword, setStremioPassword] = useState('')
   const [steamId64, setSteamId64] = useState('')
   const [appVersion, setAppVersion] = useState('')
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null)
@@ -205,6 +211,7 @@ export function SettingsScreen(): JSX.Element {
       .catch(() => {})
     window.api.settings.getOmdbApiKey().then(setOmdbApiKey).catch(() => {})
     window.api.streaming.getApiKey().then(setTmdbApiKey).catch(() => {})
+    window.api.stremioAccount.get().then((a) => setStremioAccount(a.email)).catch(() => {})
     window.api.updater.getVersion().then(setAppVersion).catch(() => {})
     window.api.updater.getStatus().then(setUpdateStatus).catch(() => {})
     window.api.globalInput.getStatus().then(setGlobalInputStatus).catch(() => {})
@@ -504,6 +511,24 @@ export function SettingsScreen(): JSX.Element {
           }
         ])),
 
+    header('stremioHeader', 'Stremio account', 'streaming'),
+    {
+      id: 'stremioStatus',
+      kind: 'info',
+      category: 'streaming',
+      label: stremioAccount
+        ? `Signed in as ${stremioAccount}. Stop something on the TV or phone and carry on here at the same point, and the other way round.`
+        : 'Sign in with your Stremio account so films and shows carry on where you left off on the TV and phone. Only Stremio\u2019s login key is kept, never your password.',
+      icon: stremioAccount ? Check : undefined
+    },
+    ...(stremioAccount
+      ? [{ id: 'stremioLogout', kind: 'action' as const, category: 'streaming', label: 'Sign out of Stremio' }]
+      : [
+          { id: 'stremioEmail', kind: 'field' as const, label: 'Stremio email', category: 'streaming', value: stremioEmail },
+          { id: 'stremioPassword', kind: 'field' as const, label: 'Stremio password', category: 'streaming', value: stremioPassword, masked: true },
+          { id: 'stremioLogin', kind: 'action' as const, category: 'streaming', label: 'Sign in to Stremio' }
+        ]),
+
     header('whereToWatch', 'Where to Watch', 'streaming'),
     { id: 'tmdbApiKey', kind: 'field', label: 'TMDb API Key', category: 'streaming', value: tmdbApiKey, masked: true },
     {
@@ -661,6 +686,10 @@ export function SettingsScreen(): JSX.Element {
       setTmdbApiKey(trimmed)
       window.api.streaming.setApiKey(trimmed)
       setMessage('TMDb API key saved')
+    } else if (field === 'stremioEmail') {
+      setStremioEmail(value.trim())
+    } else if (field === 'stremioPassword') {
+      setStremioPassword(value)
     } else if (field === 'createThemeName') {
       void doCreateTheme(value)
     }
@@ -916,6 +945,24 @@ export function SettingsScreen(): JSX.Element {
       openKeyboard(row.id, row.value ?? '')
     } else if (row.id === 'steamSignIn') {
       void doSteamSignIn()
+    } else if (row.id === 'stremioLogin') {
+      if (!stremioEmail || !stremioPassword) {
+        setMessage('Enter your Stremio email and password first')
+      } else {
+        setMessage('Signing in to Stremio...')
+        void window.api.stremioAccount.login(stremioEmail, stremioPassword).then((r) => {
+          setStremioPassword('')
+          if (r.ok) {
+            setStremioAccount(r.email)
+            setMessage('Signed in to Stremio')
+          } else setMessage(`Stremio sign-in failed: ${r.error}`)
+        })
+      }
+    } else if (row.id === 'stremioLogout') {
+      void window.api.stremioAccount.logout().then(() => {
+        setStremioAccount(null)
+        setMessage('Signed out of Stremio')
+      })
     } else if (row.id === 'openTvAddonsPlugin') {
       setActivePlugin('tvAddons')
     } else if (row.id.startsWith('openInstalledPlugin-')) {
@@ -1412,7 +1459,7 @@ export function SettingsScreen(): JSX.Element {
           label={editingField ? (FIELD_LABELS[editingField] ?? '') : ''}
           value={kbValue}
           masked={
-            editingField === 'steamApiKey' || editingField === 'omdbApiKey' || editingField === 'tmdbApiKey'
+            editingField === 'steamApiKey' || editingField === 'omdbApiKey' || editingField === 'tmdbApiKey' || editingField === 'stremioPassword'
           }
           shift={kbShift}
           focusedRow={kbRow}

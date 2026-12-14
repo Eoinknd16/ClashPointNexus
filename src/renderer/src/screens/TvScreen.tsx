@@ -2,8 +2,7 @@ import { SectionShell } from '../components/SectionShell'
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Film, Play, Plus, Search, SkipForward, Star, Tv } from 'lucide-react'
-import { CategoryRow } from '../components/CategoryRow'
-import { THEMED_SHELLS, ThemedBrowse, artOf, fromCatalog } from '../components/ThemedBrowse'
+import { ClassicRows, THEMED_SHELLS, ThemedBrowse, artOf, fromCatalog } from '../components/ThemedBrowse'
 import { useThemeStore } from '../state/themeStore'
 import type { CardItem } from '../components/FocusableCard'
 import { CardArt, FocusableCard } from '../components/FocusableCard'
@@ -11,7 +10,6 @@ import { BackButton, CloseButton } from '../components/NavButtons'
 import { OnScreenKeyboard } from '../components/OnScreenKeyboard'
 import { KEY_ROWS, applyKey, clampKeyboardFocus } from '../components/onScreenKeyboardLayout'
 import { useNavListener } from '../input/useNavListener'
-import { TvHomePage } from './TvHomePage'
 import { useStatusStore } from '../state/statusStore'
 import { useNavigationStore } from '../state/navigationStore'
 import { useCrashLogStore } from '../state/crashLogStore'
@@ -39,14 +37,14 @@ type BrowseTab = 'myTv' | 'movie' | 'series' | 'library'
 type Zone = 'filters' | 'rows' | 'detail' | 'episodes' | 'expanded' | 'sources' | 'player' | 'keyboard' | 'myTvHome'
 type EpisodeSubZone = 'seasons' | 'list'
 
-const TABS: BrowseTab[] = ['myTv', 'movie', 'series', 'library']
+// My TV (the old editable page) is gone: Home already has Continue Watching and your shortcuts.
+const TABS: BrowseTab[] = ['movie', 'series', 'library']
 const EXPANDED_COLUMNS = 6
 const EXPANDED_SKIP_CAP = 950
 // A row only ever shows a handful of cards on screen at once — rendering a
 // full ~50-item catalog page into the DOM for every one of the ~25 rows on a
 // tab adds up fast. "See All" still paginates the true underlying catalog;
 // this only caps what the inline row itself mounts.
-const ROW_PREVIEW_CAP = 20
 const CURRENT_YEAR = String(new Date().getFullYear())
 // How far back from the reported duration a manual seek stays clamped — see
 // the seek() function below for why.
@@ -194,13 +192,9 @@ export function TvScreen(): JSX.Element {
   const [isSelectedInLibrary, setIsSelectedInLibrary] = useState(false)
 
   // With a theme layout the page opens straight into it (Series), not the plain My TV page.
-  const startTab = ((): BrowseTab => {
-    const st = useThemeStore.getState()
-    const sh = st.allThemes.find((t) => t.id === st.themeId)?.shell
-    return sh && THEMED_SHELLS.has(sh) ? 'series' : 'myTv'
-  })()
+  const startTab: BrowseTab = 'movie'
   const [tab, setTab] = useState<BrowseTab>(startTab)
-  const [zone, setZone] = useState<Zone>(startTab === 'series' ? 'rows' : 'filters')
+  const [zone, setZone] = useState<Zone>('rows')
   const [tabIndex, setTabIndex] = useState(TABS.indexOf(startTab))
   const [searchQuery, setSearchQuery] = useState('')
   const [kbRow, setKbRow] = useState(0)
@@ -309,14 +303,14 @@ export function TvScreen(): JSX.Element {
 
   const rows: RowDef[] = (() => {
     if (tab === 'library') {
-      return [
-        {
-          key: 'library',
-          label: 'My Library',
-          items: libraryItems.map(libraryEntryToCatalogItem),
-          source: null
-        }
-      ]
+      // Films and shows on their own rows, like the TVs.
+      const all = libraryItems.map(libraryEntryToCatalogItem)
+      const films = all.filter((x) => x.type === 'movie')
+      const shows = all.filter((x) => x.type !== 'movie')
+      const out: RowDef[] = []
+      if (films.length) out.push({ key: 'library-movies', label: 'Films in your library', items: films, source: null })
+      if (shows.length) out.push({ key: 'library-series', label: 'Shows in your library', items: shows, source: null })
+      return out.length ? out : [{ key: 'library', label: 'My Library', items: [], source: null }]
     }
     if (tab === 'myTv') return []
     // Addon-provided catalogs don't paginate further in the expanded grid (most
@@ -1568,19 +1562,16 @@ export function TvScreen(): JSX.Element {
           setTabIndex((i) => Math.min(TABS.length, i + 1))
           return
         case 'down':
-          if (tab === 'myTv') {
-            setZone('myTvHome')
-          } else {
-            setZone('rows')
-            setRowIndex(0)
-            setColIndex(0)
-          }
+          setZone('rows')
+          setRowIndex(0)
+          setColIndex(0)
           return
         case 'confirm':
           if (tabIndex === TABS.length) {
             openKeyboard(searchQuery)
           } else {
             setTab(TABS[tabIndex])
+            setZone('rows')
             setRowIndex(0)
             setColIndex(0)
           }
@@ -1613,11 +1604,12 @@ export function TvScreen(): JSX.Element {
     // zone === 'rows'
     {
       const row = rows[rowIndex]
-      // Must match how many cards the row actually renders (ROW_PREVIEW_CAP),
+      // Must match how many cards the row actually renders,
       // not the full underlying catalog page, or focus can land on an index
       // nothing in the DOM corresponds to.
+      // Theme layouts show 30 per row; the every-row list (Classic, and the library) scrolls through all of them.
       const themed = THEMED_SHELLS.has(themeShell) && tab !== 'library'
-      const rowLen = row ? Math.min(row.items.length, themed ? 30 : ROW_PREVIEW_CAP) : 0
+      const rowLen = row ? (themed ? Math.min(row.items.length, 30) : row.items.length) : 0
       switch (action) {
         case 'search':
           setZone('filters')
@@ -1642,7 +1634,7 @@ export function TvScreen(): JSX.Element {
           setColIndex((c) => Math.max(0, c - 1))
           return
         case 'right':
-          setColIndex((c) => Math.min(themed ? rowLen - 1 : rowLen, c + 1))
+          setColIndex((c) => Math.max(0, Math.min(rowLen - 1, c + 1)))
           return
         case 'prevStream':
           switchTab(-1)
@@ -1691,9 +1683,17 @@ export function TvScreen(): JSX.Element {
               {s.resolution ?? '?'}
             </span>
             <span className="shrink-0 rounded bg-black/30 px-2 py-1 text-xs">{s.addonName}</span>
-            {s.languages.length > 0 && (
-              <span className="shrink-0 text-xs opacity-80">{s.languages.join(', ')}</span>
-            )}
+            {/* Audio language badges ("EN?" when the source doesn't say). */}
+            {(s.languages.length ? s.languages : ['EN?']).map((l) => (
+              <span
+                key={l}
+                className={`shrink-0 rounded px-2 py-1 text-xs font-bold ${
+                  l === 'MULTI' ? 'bg-accent text-white' : l === 'EN?' ? 'border border-white/25 opacity-60' : 'bg-white/15'
+                }`}
+              >
+                {l}
+              </span>
+            ))}
             <span className="flex-1 truncate text-sm">{s.title}</span>
           </div>
         ))}
@@ -2072,71 +2072,44 @@ export function TvScreen(): JSX.Element {
           </div>
         ) : (
           <>
-            <div className="flex gap-3">
-              {TABS.map((t, i) => (
-                <div
-                  key={t}
-                  onClick={() => {
-                    // Every other tab's actual content (its rows) is already
-                    // rendered and clickable at zone==='filters', so
-                    // a plain click just selecting the tab is enough — a
-                    // card's own onClick sets zone='rows' etc. as a side
-                    // effect once something inside it is actually clicked.
-                    // My TV's content only renders once zone==='myTvHome'
-                    // (see the early-return above), so a mouse click has to
-                    // jump straight there instead of leaving a mouse user
-                    // stuck looking at an empty pane with no click target.
-                    setZone(t === 'myTv' ? 'myTvHome' : 'filters')
-                    setTabIndex(i)
-                    setTab(t)
-                    setRowIndex(0)
-                    setColIndex(0)
-                  }}
-                  className={`cursor-pointer rounded-full px-5 py-2 text-sm font-medium transition-colors ${
-                    tab === t ? 'bg-white text-black' : 'bg-white/[0.07] text-white/70 hover:text-white'
-                  } ${zone === 'filters' && tabIndex === i ? 'ring-2 ring-white ring-offset-2 ring-offset-black' : ''}`}
-                >
-                  {tabLabel(t)}
-                </div>
-              ))}
-              <div
+            <div className="flex items-end gap-10 border-b border-white/10">
+              {TABS.map((t, i) => {
+                const focused = zone === 'filters' && tabIndex === i
+                return (
+                  <button
+                    key={t}
+                    onClick={() => {
+                      setZone('rows')
+                      setTabIndex(i)
+                      setTab(t)
+                      setRowIndex(0)
+                      setColIndex(0)
+                    }}
+                    className={`relative -mb-px pb-3 text-2xl transition-colors ${
+                      tab === t ? 'font-extrabold text-white' : 'font-semibold text-white/45 hover:text-white/80'
+                    } ${focused ? 'rounded-md outline outline-2 outline-offset-4 outline-white' : ''}`}
+                  >
+                    {tabLabel(t)}
+                    {tab === t && <span className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-accent" />}
+                  </button>
+                )
+              })}
+              <button
                 onClick={() => {
                   setZone('filters')
                   setTabIndex(TABS.length)
                   openKeyboard(searchQuery)
                 }}
-                className={`flex cursor-pointer items-center gap-2 rounded-full px-5 py-2 text-sm font-medium transition-colors ${
-                  searchQuery ? 'bg-white text-black' : 'bg-white/[0.07] text-white/70 hover:text-white'
-                } ${
-                  zone === 'filters' && tabIndex === TABS.length
-                    ? 'ring-2 ring-white ring-offset-2 ring-offset-black'
-                    : ''
-                }`}
+                className={`relative -mb-px ml-auto flex items-center gap-2 pb-3 text-lg font-semibold transition-colors ${
+                  searchQuery ? 'text-white' : 'text-white/45 hover:text-white/80'
+                } ${zone === 'filters' && tabIndex === TABS.length ? 'rounded-md outline outline-2 outline-offset-4 outline-white' : ''}`}
               >
-                <Search className="h-4 w-4" />
+                <Search className="h-5 w-5" />
                 {searchQuery ? `"${searchQuery}"` : 'Search'}
-              </div>
+              </button>
             </div>
 
-            {tab === 'myTv' ? (
-              <TvHomePage
-                active={zone === 'myTvHome'}
-                onActivate={() => setZone('myTvHome')}
-                onExit={() => setZone('filters')}
-                onSelectItem={(item) => {
-                  setDetailReturnZone('myTvHome')
-                  setSelectedItem(item)
-                  setZone('detail')
-                }}
-                onGoToTab={(target) => {
-                  setTab(target)
-                  setTabIndex(TABS.indexOf(target))
-                  setZone('rows')
-                  setRowIndex(0)
-                  setColIndex(0)
-                }}
-              />
-            ) : THEMED_SHELLS.has(themeShell) && tab !== 'library' ? (
+            {THEMED_SHELLS.has(themeShell) && tab !== 'library' ? (
               <div className="min-h-0 flex-1">
                 <ThemedBrowse
                   shell={themeShell}
@@ -2169,27 +2142,40 @@ export function TvScreen(): JSX.Element {
                 />
               </div>
             ) : (
-              <div className="flex flex-1 flex-col gap-8 overflow-y-auto">
-                {rows.map((row, i) => (
-                  <div key={row.key} ref={(el) => (rowRefs.current[i] = el)}>
-                    <CategoryRow
-                      label={row.label}
-                      items={row.items.slice(0, ROW_PREVIEW_CAP).map(toCardItem)}
-                      focused={zone === 'rows' && rowIndex === i}
-                      focusedIndex={colIndex}
-                      aspect="portrait"
-                      onSelect={(index) => {
-                        setZone('rows')
-                        setRowIndex(i)
-                        setColIndex(index)
-                        setDetailReturnZone('rows')
-                        setSelectedItem(row.items[index])
-                        setZone('detail')
-                      }}
-                      onSeeMore={() => openExpanded(row)}
-                    />
-                  </div>
-                ))}
+              <div className="min-h-0 flex-1">
+                {tab === 'library' && !libraryItems.length ? (
+                  <p className="text-lg text-white/60">Nothing in your library yet. Add films and shows from their pages.</p>
+                ) : (
+                  <ClassicRows
+                    shell="rows"
+                    rows={rows.map((r) => ({ key: r.key, label: r.label, items: r.items.map(fromCatalog) }))}
+                    rowIndex={rowIndex}
+                    colIndex={colIndex}
+                    active={zone === 'rows'}
+                    onPick={(r, c) => {
+                      setZone('rows')
+                      setRowIndex(r)
+                      setColIndex(c)
+                    }}
+                    onOpen={(r, c) => {
+                      const it = rows[r]?.items[c]
+                      if (!it) return
+                      setZone('rows')
+                      setRowIndex(r)
+                      setColIndex(c)
+                      setDetailReturnZone('rows')
+                      setSelectedItem(it)
+                      setZone('detail')
+                    }}
+                    onPlay={(r, c) => {
+                      const it = rows[r]?.items[c]
+                      if (!it) return
+                      setDetailReturnZone('rows')
+                      setSelectedItem(it)
+                      setZone('detail')
+                    }}
+                  />
+                )}
               </div>
             )}
           </>

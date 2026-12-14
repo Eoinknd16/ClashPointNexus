@@ -66,7 +66,14 @@ function meta(m: ShellItem): string {
 }
 
 /** Shells that replace the row list (rows itself is the ordinary list). */
-export const THEMED_SHELLS = new Set(['cinema', 'cinema-center', 'cinema-list', 'crate', 'guide', 'coverflow', 'magazine', 'constellation'])
+export const THEMED_SHELLS = new Set([
+  'cinema', 'cinema-center', 'cinema-list', 'crate', 'guide', 'coverflow', 'magazine', 'constellation',
+  // Premium: four dressings of the cinema layout, four new ways to browse.
+  'cinema-premiere', 'cinema-obsidian', 'cinema-velvet', 'cinema-scope', 'marquee', 'screening', 'collection', 'gallery'
+])
+const SERIF = "'Cormorant Garamond', Georgia, Cambria, 'Times New Roman', serif"
+const MONO = "'JetBrains Mono', 'Cascadia Mono', Consolas, monospace"
+const WIDE = "Unbounded, Bahnschrift, 'Segoe UI', sans-serif"
 
 export function ThemedBrowse(p: Props): JSX.Element | null {
   const row = p.rows[p.rowIndex]
@@ -74,7 +81,12 @@ export function ThemedBrowse(p: Props): JSX.Element | null {
   const i = Math.min(p.colIndex, row.items.length - 1)
   const m = row.items[i]
   const shell = p.shell
-  if (shell.startsWith('cinema')) return <Cinema {...p} i={i} m={m} centered={shell === 'cinema-center'} list={shell === 'cinema-list'} />
+  if (shell.startsWith('cinema'))
+    return <Cinema {...p} i={i} m={m} centered={shell === 'cinema-center'} list={shell === 'cinema-list'} variant={shell.replace(/^cinema-?/, '')} />
+  if (shell === 'marquee') return <Marquee {...p} i={i} m={m} />
+  if (shell === 'screening') return <Screening {...p} i={i} m={m} />
+  if (shell === 'collection') return <Collection {...p} i={i} m={m} />
+  if (shell === 'gallery') return <Gallery {...p} i={i} m={m} />
   if (shell === 'crate') return <Crate {...p} i={i} m={m} />
   if (shell === 'guide') return <Guide {...p} i={i} m={m} />
   if (shell === 'coverflow') return <Coverflow {...p} i={i} m={m} />
@@ -102,13 +114,70 @@ function Ring(on: boolean, active: boolean): string {
 }
 
 // ---- Cinema: the title's art fills the screen (via the section backdrop); its details sit above the only row. ----
-function Cinema(p: Inner & { centered: boolean; list: boolean }): JSX.Element {
+function Cinema(p: Inner & { centered: boolean; list: boolean; variant: string }): JSX.Element {
   const { m, i, row } = { ...p, row: p.rows[p.rowIndex] }
-  const wide = !p.centered
-  const cw = wide ? 300 : 170
+  const v = p.variant // '', 'center', 'list', or a premium dressing: premiere, obsidian, velvet, scope
+  const tall = p.centered || v === 'velvet'
+  const wide = !tall
+  const cw = wide ? (v === 'scope' ? 260 : 300) : 170
+  const ch = wide ? (v === 'scope' ? 110 : cw * 0.5625) : cw * 1.5
   const x = p.centered ? `calc(50% - ${cw / 2}px - ${i * (cw + 20)}px)` : `${-i * (cw + 20)}px`
+  const radius = v === 'obsidian' ? 22 : v === 'velvet' ? 14 : v === 'premiere' || v === 'scope' ? 3 : 8
+  const ring = (on: boolean): string =>
+    !on || !p.active
+      ? ''
+      : v === 'premiere' || v === 'velvet'
+        ? 'ring-[3px] ring-accent shadow-[0_24px_60px_-10px_rgb(var(--color-accent)/0.45)]'
+        : v === 'scope'
+          ? 'outline outline-[3px] outline-offset-[6px] outline-accent'
+          : Ring(on, p.active)
+  const eyebrow =
+    v === 'premiere' ? (
+      <span className="text-xs tracking-[0.42em] text-accent">{row.label.toUpperCase()}</span>
+    ) : v === 'velvet' ? (
+      <span className="text-2xl italic text-accent" style={{ fontFamily: SERIF }}>{row.label}</span>
+    ) : v === 'scope' ? (
+      <span className="text-sm text-accent" style={{ fontFamily: MONO }}>▸ {row.label.toUpperCase()}</span>
+    ) : v === 'obsidian' ? (
+      <span className="text-sm font-semibold text-white/70">{row.label}</span>
+    ) : null
+  const title =
+    v === 'premiere' || v === 'velvet' ? (
+      <h1 className="m-0 leading-[0.92]" style={{ fontFamily: SERIF, fontWeight: v === 'velvet' ? 700 : 600, fontSize: v === 'velvet' ? 88 : 80 }}>{m.name}</h1>
+    ) : v === 'scope' ? (
+      <h1 className="m-0 text-6xl font-black uppercase leading-none" style={{ fontFamily: WIDE }}>{m.name}</h1>
+    ) : (
+      <Logo m={m} />
+    )
+  const details = (
+    <div
+      key={m.id}
+      className={`nx-rise mb-6 flex max-w-[760px] flex-col gap-3 ${p.centered ? 'mx-auto items-center text-center' : ''} ${
+        v === 'obsidian' ? 'rounded-[28px] border border-white/15 bg-[rgba(18,18,22,.62)] p-9 shadow-[0_30px_80px_-20px_rgba(0,0,0,.6)] backdrop-blur-xl' : ''
+      } ${v === 'scope' ? 'ml-12' : ''}`}
+    >
+      {eyebrow}
+      {title}
+      <span className="text-base text-white/80" style={v === 'scope' ? { fontFamily: MONO } : undefined}>{meta(m)}</span>
+      {m.description && <p className="line-clamp-3 text-lg text-white/80">{m.description}</p>}
+      <Buttons
+        p={p}
+        i={i}
+        cls={v === 'premiere' || v === 'scope' ? 'rounded-sm tracking-[0.12em]' : 'rounded-xl'}
+        fill={v === 'premiere' || v === 'scope' ? 'bg-accent text-black' : v === 'velvet' ? 'bg-accent text-[#1c050b]' : 'bg-white text-black'}
+      />
+    </div>
+  )
   return (
     <div className="relative flex h-full flex-col justify-end">
+      {v === 'premiere' && <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent to-transparent opacity-60" />}
+      {v === 'scope' && (
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 bottom-[190px]">
+          {['left-0 top-0 border-l-[3px] border-t-[3px]', 'right-0 top-0 border-r-[3px] border-t-[3px]', 'left-0 bottom-0 border-l-[3px] border-b-[3px]', 'right-0 bottom-0 border-r-[3px] border-b-[3px]'].map((c) => (
+            <span key={c} className={`absolute h-7 w-7 border-accent ${c}`} />
+          ))}
+        </div>
+      )}
       {p.list && (
         <div className="absolute right-0 top-0 h-[192px] w-[360px] overflow-hidden text-right">
           <div className="transition-transform duration-300" style={{ transform: `translateY(${64 - p.rowIndex * 64}px)` }}>
@@ -120,26 +189,26 @@ function Cinema(p: Inner & { centered: boolean; list: boolean }): JSX.Element {
           </div>
         </div>
       )}
-      <div key={m.id} className={`nx-rise mb-6 flex max-w-[760px] flex-col gap-3 ${p.centered ? 'mx-auto items-center text-center' : ''}`}>
-        <Logo m={m} />
-        <span className="text-base text-white/80">{meta(m)}</span>
-        {m.description && <p className="line-clamp-3 text-lg text-white/80">{m.description}</p>}
-        <Buttons p={p} i={i} />
-      </div>
+      {details}
       <div className={`mb-3 flex items-baseline gap-4 ${p.centered ? 'justify-center' : ''}`}>
-        <span className="text-xl font-bold">{row.label}</span>
+        <span
+          className={v === 'velvet' ? 'text-xs uppercase tracking-[0.32em] text-accent' : v === 'scope' ? 'text-lg font-black uppercase tracking-[0.1em]' : 'text-xl font-bold'}
+          style={v === 'premiere' ? { fontFamily: SERIF, fontSize: 28, fontWeight: 600 } : v === 'scope' ? { fontFamily: WIDE } : undefined}
+        >
+          {row.label}
+        </span>
         {p.rows[p.rowIndex - 1] && <span className="text-sm text-white/45">▲ {p.rows[p.rowIndex - 1].label}</span>}
         {p.rows[p.rowIndex + 1] && <span className="text-sm text-white/45">▼ {p.rows[p.rowIndex + 1].label}</span>}
       </div>
-      <div className="relative overflow-visible" style={{ height: (wide ? cw * 0.5625 : cw * 1.5) + 24 }}>
+      <div className="relative overflow-visible" style={{ height: ch + 24 }}>
         <div className="absolute left-0 top-0 flex gap-5 transition-transform duration-300 ease-out" style={{ transform: `translateX(${x})` }}>
           {row.items.slice(0, 30).map((it, k) => (
             <button
               key={it.id}
               onMouseEnter={() => p.onPick(p.rowIndex, k)}
               onClick={() => (k === i ? p.onOpen(p.rowIndex, k) : p.onPick(p.rowIndex, k))}
-              className={`shrink-0 overflow-hidden rounded-lg bg-surface transition-transform duration-200 ${k === i ? 'scale-105' : 'opacity-80'} ${Ring(k === i, p.active)}`}
-              style={{ width: cw, height: wide ? cw * 0.5625 : cw * 1.5 }}
+              className={`shrink-0 overflow-hidden bg-surface transition-transform duration-200 ${k === i ? (v === 'scope' ? '' : 'scale-105') : 'opacity-80'} ${ring(k === i)}`}
+              style={{ width: cw, height: ch, borderRadius: radius }}
             >
               <img src={(wide ? artOf(it) : (it.poster ?? artOf(it))) ?? undefined} alt="" loading="lazy" className="h-full w-full object-cover" />
             </button>
@@ -477,4 +546,191 @@ export function ClassicRows(p: Props & { wideRows?: Set<number> }): JSX.Element 
 }
 
 /** Shells Home and Games take over with (rows included: Classic). */
-export const HOME_SHELLS = new Set(['rows', 'crate', 'guide', 'coverflow', 'magazine', 'constellation', 'cinema-center'])
+export const HOME_SHELLS = new Set(['rows', 'crate', 'guide', 'coverflow', 'magazine', 'constellation', 'cinema-center', 'marquee', 'screening', 'collection', 'gallery'])
+
+// ---- Premium: Marquee (an art-deco picture house) ----
+function Marquee(p: Inner): JSX.Element {
+  const { m, i } = p
+  const row = p.rows[p.rowIndex]
+  const next = row.items.slice(i + 1, i + 3)
+  return (
+    <div className="relative flex h-full flex-col items-center gap-6 text-[#F3E6C4]">
+      <div className="flex w-full justify-between text-sm font-extrabold tracking-[0.3em] text-accent" style={{ fontFamily: SERIF }}>
+        <span>NEXUS PICTURE HOUSE</span>
+        <span>{row.label.toUpperCase()}</span>
+      </div>
+      <div className="relative flex w-[760px] flex-col items-center gap-2 rounded-md border-[3px] border-accent bg-gradient-to-b from-[#14261d] to-[#0a140f] px-8 py-9 shadow-[0_0_90px_-20px_rgb(var(--color-accent)/0.55)]">
+        {['top-2', 'bottom-2'].map((pos) => (
+          <span
+            key={pos}
+            aria-hidden
+            className={`absolute inset-x-4 h-3 ${pos}`}
+            style={{ background: 'radial-gradient(circle,#fff6d0 0 2px,#e8b84a 3px 4px,rgba(232,184,74,0) 6px) 0 0/26px 12px repeat-x', filter: 'drop-shadow(0 0 5px #e8b84a)' }}
+          />
+        ))}
+        <span className="text-xs font-extrabold tracking-[0.55em] text-accent" style={{ fontFamily: SERIF }}>NOW SHOWING</span>
+        <span key={m.id} className="nx-rise max-w-[680px] truncate bg-white/5 px-4 text-3xl font-bold tracking-[0.14em]">{m.name.toUpperCase()}</span>
+        {next.map((n) => (
+          <span key={n.id} className="max-w-[680px] truncate text-lg font-bold tracking-[0.14em] text-[#F3E6C4]/60">{n.name.toUpperCase()}</span>
+        ))}
+      </div>
+      <div className="relative w-full flex-1 overflow-hidden">
+        <div className="absolute left-1/2 top-2 flex gap-8 transition-transform duration-500" style={{ transform: `translateX(${-110 - i * 252}px)` }}>
+          {row.items.slice(0, 30).map((it, k) => (
+            <button
+              key={it.id}
+              onMouseEnter={() => p.onPick(p.rowIndex, k)}
+              onClick={() => (k === i ? p.onOpen(p.rowIndex, k) : p.onPick(p.rowIndex, k))}
+              className={`flex w-[220px] shrink-0 flex-col items-center gap-2 transition-transform duration-300 ${k === i ? '-translate-y-3' : 'opacity-70'}`}
+            >
+              <span className={`block h-[255px] w-[176px] border-[10px] border-[#0a140f] outline ${k === i && p.active ? 'outline-[3px] outline-accent shadow-[0_0_60px_rgb(var(--color-accent)/0.45)]' : 'outline-2 outline-accent/35'}`}>
+                <img src={(it.poster ?? artOf(it)) ?? undefined} alt="" loading="lazy" className="h-full w-full object-cover" />
+              </span>
+              <span className="w-[220px] truncate text-center font-extrabold" style={{ fontFamily: SERIF }}>{it.name}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <Buttons p={p} i={i} cls="rounded-sm tracking-[0.12em]" fill="bg-accent text-black" />
+    </div>
+  )
+}
+
+// ---- Premium: Screening Room (your own cinema) ----
+function Screening(p: Inner): JSX.Element {
+  const { m, i } = p
+  const row = p.rows[p.rowIndex]
+  const seats = [
+    [10, 128],
+    [9, 146]
+  ]
+  return (
+    <div className="relative flex h-full gap-6">
+      <div className="flex w-44 shrink-0 flex-col gap-2 text-sm text-white/50">
+        <span className="mb-3 text-2xl tracking-[0.1em] text-accent" style={{ fontFamily: SERIF }}>Nexus</span>
+        {p.rows.map((r, k) => (
+          <span key={r.key} className={k === p.rowIndex ? 'font-bold text-white' : ''}>{r.label}</span>
+        ))}
+      </div>
+      <div className="relative flex min-w-0 flex-1 flex-col items-center">
+        <div className="relative aspect-[2.2] w-full overflow-hidden rounded-md shadow-[0_0_160px_20px_rgb(var(--color-accent)/0.22)]">
+          <img key={m.id} src={artOf(m)} alt="" className="nx-rise h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent" />
+          <div className="absolute bottom-6 left-8 right-8">
+            <h1 className="m-0 truncate text-6xl font-semibold" style={{ fontFamily: SERIF }}>{m.name}</h1>
+            <span className="text-white/75">{meta(m)}</span>
+          </div>
+        </div>
+        <div className="mt-3 flex gap-3"><Buttons p={p} i={i} /></div>
+        <div aria-hidden className="pointer-events-none mt-auto flex w-full flex-col items-center gap-2 overflow-hidden">
+          {seats.map(([n, w]) => (
+            <div key={w} className="flex gap-3">
+              {Array.from({ length: n }, (_, k) => (
+                <span key={k} className="h-14 rounded-t-[30px] rounded-b-md bg-gradient-to-b from-[#2a0d10] to-[#120506]" style={{ width: w - 12 }} />
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="flex w-48 shrink-0 flex-col gap-4">
+        <span className="text-xs tracking-[0.3em] text-accent">PROGRAMME</span>
+        {row.items.slice(i, i + 6).map((it, k) => (
+          <button key={it.id} onClick={() => (k === 0 ? p.onOpen(p.rowIndex, i) : p.onPick(p.rowIndex, i + k))} className={`text-left ${k === 0 ? 'text-white' : 'text-white/55 hover:text-white'}`}>
+            <span className="block truncate text-xl font-semibold" style={{ fontFamily: SERIF }}>{it.name}</span>
+            <span className="text-xs">{k === 0 ? 'Now showing' : it.meta?.split(' · ')[0] ?? ''}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// ---- Premium: Collection (numbered spines on a shelf) ----
+function specNo(id: string): string {
+  let h = 0
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 9000
+  return String(h + 100).padStart(4, '0')
+}
+function Collection(p: Inner): JSX.Element {
+  const { m, i } = p
+  const row = p.rows[p.rowIndex]
+  return (
+    <div className="relative flex h-full gap-10 text-[#EDE6D8]">
+      <div key={m.id} className="nx-rise flex w-[420px] shrink-0 flex-col gap-4 pt-6">
+        <span className="text-xs text-accent" style={{ fontFamily: MONO }}>THE NEXUS COLLECTION · No. {specNo(m.id)}</span>
+        <h1 className="m-0 line-clamp-3 text-6xl font-bold leading-[0.95]" style={{ fontFamily: SERIF }}>{m.name}</h1>
+        {m.description && <p className="line-clamp-4 text-base leading-relaxed text-[#EDE6D8]/75">{m.description}</p>}
+        <span className="text-xs tracking-[0.14em] text-[#EDE6D8]/60">{meta(m).toUpperCase()}</span>
+        <Buttons p={p} i={i} cls="rounded-none tracking-[0.12em]" fill="bg-[#EDE6D8] text-[#121212]" />
+        <span className="mt-auto text-xs tracking-[0.14em] text-[#EDE6D8]/50">SHELF: {row.label.toUpperCase()}</span>
+      </div>
+      <div className="relative min-w-0 flex-1 overflow-hidden">
+        <div className="absolute bottom-6 left-0 flex items-end gap-1 transition-transform duration-500" style={{ transform: `translateX(${-Math.max(0, i - 2) * 64}px)` }}>
+          {row.items.slice(0, 30).map((it, k) =>
+            k === i ? (
+              <button key={it.id} onClick={() => p.onOpen(p.rowIndex, k)} className={`flex h-[440px] w-[290px] shrink-0 flex-col bg-[#EDE6D8] text-left text-[#121212] shadow-2xl ${p.active ? 'ring-2 ring-accent' : ''}`}>
+                <img src={(it.poster ?? artOf(it)) ?? undefined} alt="" className="h-[310px] w-full object-cover" />
+                <span className="px-4 pt-3 text-xs text-accent" style={{ fontFamily: MONO }}>No. {specNo(it.id)}</span>
+                <span className="line-clamp-2 px-4 text-3xl font-bold leading-none" style={{ fontFamily: SERIF }}>{it.name}</span>
+              </button>
+            ) : (
+              <button
+                key={it.id}
+                onMouseEnter={() => p.onPick(p.rowIndex, k)}
+                onClick={() => p.onPick(p.rowIndex, k)}
+                className="relative h-[440px] w-[58px] shrink-0 overflow-hidden"
+                style={{ backgroundImage: `linear-gradient(90deg,rgba(0,0,0,.72),rgba(0,0,0,.45)),url("${(it.poster ?? artOf(it)) ?? ''}")`, backgroundSize: 'cover', backgroundPosition: 'center' }}
+              >
+                <span className="absolute inset-x-0 top-3 text-center text-[10px]" style={{ fontFamily: MONO }}>{specNo(it.id)}</span>
+                <span className="absolute bottom-4 left-1/2 max-h-[360px] -translate-x-1/2 rotate-180 truncate text-xl font-bold [writing-mode:vertical-rl]" style={{ fontFamily: SERIF }}>
+                  {it.name}
+                </span>
+              </button>
+            )
+          )}
+        </div>
+        <div className="absolute inset-x-0 bottom-3 h-3 bg-[#2a2622]" />
+      </div>
+    </div>
+  )
+}
+
+// ---- Premium: Gallery (framed art under picture lights) ----
+function Gallery(p: Inner): JSX.Element {
+  const { m, i } = p
+  const row = p.rows[p.rowIndex]
+  return (
+    <div className="relative flex h-full flex-col text-[#e9e2d4]">
+      <div className="flex justify-between">
+        <span className="text-2xl tracking-[0.3em]" style={{ fontFamily: SERIF }}>GALLERY</span>
+        <span className="text-sm text-white/55">Room {p.rowIndex + 1} · {row.label}</span>
+      </div>
+      <div className="relative flex-1 overflow-hidden">
+        <div className="absolute left-1/2 top-6 flex gap-6 transition-transform duration-500" style={{ transform: `translateX(${-140 - i * 304}px)` }}>
+          {row.items.slice(0, 30).map((it, k) => (
+            <button
+              key={it.id}
+              onMouseEnter={() => p.onPick(p.rowIndex, k)}
+              onClick={() => (k === i ? p.onOpen(p.rowIndex, k) : p.onPick(p.rowIndex, k))}
+              className="relative flex w-[280px] shrink-0 flex-col items-center pt-8"
+            >
+              <span aria-hidden className="absolute -inset-x-8 top-0 h-[420px]" style={{ background: `radial-gradient(ellipse at 50% 0%,rgba(255,236,200,${k === i ? 0.22 : 0.08}),rgba(0,0,0,0) 70%)` }} />
+              <span aria-hidden className="absolute top-2 h-2 w-24 rounded bg-gradient-to-r from-[#6a5a40] via-[#c8b080] to-[#6a5a40]" />
+              <span className={`relative block h-[320px] w-[224px] bg-gradient-to-br from-[#3a3026] to-[#1a1510] p-3 shadow-2xl transition-transform duration-300 ${k === i ? 'scale-110' : ''} ${k === i && p.active ? 'ring-4 ring-white' : ''}`}>
+                <span className="block h-full w-full bg-[#efe9de] p-3">
+                  <img src={(it.poster ?? artOf(it)) ?? undefined} alt="" loading="lazy" className="h-full w-full object-cover" />
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div key={m.id} className="nx-rise mx-auto mb-2 flex w-[420px] flex-col gap-1 bg-[#efe9de] px-6 py-4 text-[#1a1612] shadow-xl">
+        <span className="truncate text-2xl font-bold" style={{ fontFamily: SERIF }}>{m.name}</span>
+        <span className="text-[11px] tracking-[0.12em] text-[#6a5a48]">{meta(m).toUpperCase()}</span>
+        {m.description && <p className="m-0 line-clamp-2 text-sm">{m.description}</p>}
+        <div className="mt-2"><Buttons p={p} i={i} cls="rounded-none text-sm" fill="bg-[#1a1612] text-[#efe9de]" /></div>
+      </div>
+    </div>
+  )
+}
