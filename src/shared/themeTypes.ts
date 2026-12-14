@@ -17,6 +17,8 @@ export interface ThemeDefinition {
    * 'cinema-center' centres it), 'crate', 'guide', 'coverflow', 'magazine' or 'constellation'.
    * Missing means rows. The same layouts as the phone and TVs. */
   shell?: string
+  /** Lite themes: no background artwork anywhere, just the theme's background colour, so it's quicker. */
+  noArt?: boolean
 }
 
 /** What a theme pack's theme.json may contain — image fields are plain

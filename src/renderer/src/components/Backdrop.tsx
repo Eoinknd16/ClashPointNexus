@@ -1,11 +1,15 @@
 import { memo, useEffect, useRef, useState } from 'react'
+import { useThemeStore } from '../state/themeStore'
 
 /**
  * Full-screen art that cross-fades and slowly drifts. A new picture is only
  * swapped in once it has loaded and focus has rested on it for a moment, so
  * flicking along a row doesn't start a download per card.
  */
-export const Backdrop = memo(function Backdrop({ url }: { url: string | null }): JSX.Element {
+export const Backdrop = memo(function Backdrop({ url: wanted }: { url: string | null }): JSX.Element {
+  // Lite themes never load artwork: just the theme's background colour.
+  const noArt = useThemeStore((st) => !!st.allThemes.find((t) => t.id === st.themeId)?.noArt)
+  const url = noArt ? null : wanted
   const [layers, setLayers] = useState<Array<{ id: number; url: string }>>([])
   const nextId = useRef(0)
 
@@ -27,6 +31,8 @@ export const Backdrop = memo(function Backdrop({ url }: { url: string | null }):
       clearTimeout(timer)
     }
   }, [url])
+
+  if (noArt) return <div aria-hidden className="absolute inset-0" style={{ background: 'rgb(var(--color-bg))' }} />
 
   return (
     <div aria-hidden className="absolute inset-0">

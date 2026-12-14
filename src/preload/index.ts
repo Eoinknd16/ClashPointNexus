@@ -33,6 +33,11 @@ const api: LauncherApi = {
     save: (entry) => ipcRenderer.invoke('progress:save', entry),
     clear: (type, id) => ipcRenderer.invoke('progress:clear', type, id)
   },
+  stremioAccount: {
+    get: () => ipcRenderer.invoke('stremioAccount:get'),
+    login: (email, password) => ipcRenderer.invoke('stremioAccount:login', email, password),
+    logout: () => ipcRenderer.invoke('stremioAccount:logout')
+  },
   library: {
     list: () => ipcRenderer.invoke('library:list'),
     has: (type, id) => ipcRenderer.invoke('library:has', type, id),
