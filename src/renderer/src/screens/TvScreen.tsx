@@ -1683,9 +1683,17 @@ export function TvScreen(): JSX.Element {
               {s.resolution ?? '?'}
             </span>
             <span className="shrink-0 rounded bg-black/30 px-2 py-1 text-xs">{s.addonName}</span>
-            {s.languages.length > 0 && (
-              <span className="shrink-0 text-xs opacity-80">{s.languages.join(', ')}</span>
-            )}
+            {/* Audio language badges ("EN?" when the source doesn't say). */}
+            {(s.languages.length ? s.languages : ['EN?']).map((l) => (
+              <span
+                key={l}
+                className={`shrink-0 rounded px-2 py-1 text-xs font-bold ${
+                  l === 'MULTI' ? 'bg-accent text-white' : l === 'EN?' ? 'border border-white/25 opacity-60' : 'bg-white/15'
+                }`}
+              >
+                {l}
+              </span>
+            ))}
             <span className="flex-1 truncate text-sm">{s.title}</span>
           </div>
         ))}
