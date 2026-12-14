@@ -6,7 +6,11 @@ name: Release
 #
 # Runs when a tag like v0.3.2 is pushed, when main changes (only if
 # package.json's version hasn't been released yet), or by hand from the
-# Actions tab. electron-builder creates the v<version> tag itself.
+# Actions tab.
+#
+# The installer is built here, then published as a draft, signed (nexus-release.sig.json: each
+# file's SHA-512, signed with the NEXUS_RELEASE_KEY secret), and only then released. The app's
+# updater won't install an update whose signature doesn't check out.
 on:
   push:
     tags:
@@ -31,7 +35,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           v="v$(node -p "require('./package.json').version")"
-          if gh release view "$v" -R "${{ github.repository }}" >/dev/null 2>&1 && [ "${{ github.ref_type }}" != "tag" ]; then
+          # A draft doesn't count: it's a build that never finished signing.
+          if [ "$(gh release view "$v" -R "${{ github.repository }}" --json isDraft --jq .isDraft 2>/dev/null)" = "false" ] && [ "${{ github.ref_type }}" != "tag" ]; then
             echo "$v is already released; nothing to do."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
@@ -49,5 +54,25 @@ jobs:
 
       - run: npm run release
         if: steps.check.outputs.skip != 'true'
+
+      - name: Sign and release
+        if: steps.check.outputs.skip != 'true'
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEXUS_RELEASE_KEY: ${{ secrets.NEXUS_RELEASE_KEY }}
+        run: |
+          set -e
+          V=$(node -p "require('./package.json').version"); TAG="v$V"; R="${{ github.repository }}"
+          cd release
+          FILES=("ClashPoint-Nexus-Setup-$V.exe" "ClashPoint-Nexus-Setup-$V.exe.blockmap" latest.yml)
+          ls -l "${FILES[@]}"
+          node ../.github/scripts/sign-release.mjs --product pc --version "$V" --out nexus-release.sig.json "${FILES[@]}"
+          if gh release view "$TAG" -R "$R" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${FILES[@]}" nexus-release.sig.json --clobber -R "$R"
+          else
+            gh release create "$TAG" "${FILES[@]}" nexus-release.sig.json -R "$R" --draft --prerelease \
+              --target "${{ github.sha }}" --title "$V" --generate-notes
+          fi
+          gh release edit "$TAG" -R "$R" --draft=false --prerelease --latest=false
+          echo "Released $TAG as a beta." >> "$GITHUB_STEP_SUMMARY"

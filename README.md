@@ -26,7 +26,7 @@ Grab the latest installer from the [Releases](https://github.com/Eoinknd16/Clash
 
 The installer isn't code-signed yet, so Windows SmartScreen will likely show "Windows protected your PC" the first time. Click **More info**, then **Run anyway**. This is expected for now, not a sign anything's wrong.
 
-After that, updates happen automatically from inside the app (Settings > App > Check for Updates).
+After that, updates happen automatically from inside the app (Settings > App > Check for Updates). Each update is checked to be signed by us before it installs (the Release workflow signs it with the `NEXUS_RELEASE_KEY` secret).
 
 ## Building from source
 
