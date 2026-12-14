@@ -1,7 +1,7 @@
 {
   "name": "clashpoint-nexus",
   "productName": "ClashPoint Nexus",
-  "version": "0.4.6",
+  "version": "0.4.7",
   "description": "Controller-driven media center & game launcher for a couch gaming PC",
   "main": "./out/main/index.js",
   "private": true,
@@ -12,7 +12,7 @@
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "dist": "npm run build && electron-builder --win",
-    "release": "npm run build && electron-builder --win --publish always"
+    "release": "npm run build && electron-builder --win --publish never"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",
@@ -55,7 +55,8 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true
+      "createDesktopShortcut": true,
+      "artifactName": "ClashPoint-Nexus-Setup-${version}.${ext}"
     },
     "publish": {
       "provider": "github",

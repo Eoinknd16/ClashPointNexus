@@ -1,6 +1,7 @@
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, ipcMain, net } from 'electron'
 import { autoUpdater } from 'electron-updater'
-import { existsSync, readFileSync, writeFileSync } from 'fs'
+import { createHash, createPublicKey, verify } from 'crypto'
+import { createReadStream, existsSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import type { UpdateStatus } from '@shared/updateTypes'
 
@@ -29,6 +30,50 @@ function applyChannel(): void {
 }
 
 let status: UpdateStatus = { state: 'idle', version: null, error: null, progressPercent: null }
+
+/**
+ * Updates are only installed once they're checked to be genuinely ours. Every release carries
+ * nexus-release.sig.json (made by .github/scripts/sign-release.mjs in the Release workflow): the
+ * SHA-512 of each file, signed with Nexus's Ed25519 release key, which lives only in the repo's
+ * GitHub secrets. The downloaded installer has to match a file in it and the signature has to
+ * check out against one of these public keys, or it isn't installed.
+ * "c5084dda" signs every release; "74ae584c" is the offline backup.
+ */
+const RELEASE_KEYS: Record<string, string> = {
+  c5084dda: 'lULNbX3JVlGiU7CyMBwoPcwyW6RmJL14lz1W0cSlGb0=',
+  '74ae584c': 'HWYdaeXqh4hOBJXALpxYdly5WdJuj9bgimCx4qwnXkg='
+}
+const RELEASES = 'https://github.com/Eoinknd16/ClashPointNexus/releases/download'
+
+/** The version whose downloaded installer passed the check; only that one may be installed. */
+let verifiedVersion: string | null = null
+
+function sha512File(path: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const hash = createHash('sha512')
+    createReadStream(path)
+      .on('data', (chunk) => hash.update(chunk))
+      .on('end', () => resolve(hash.digest('hex')))
+      .on('error', reject)
+  })
+}
+
+/** Throws (with a reason a person can read) unless `file` is the signed installer of `version`. */
+export async function verifyUpdate(version: string, file: string): Promise<void> {
+  const res = await net.fetch(`${RELEASES}/v${version}/nexus-release.sig.json`)
+  if (!res.ok) throw new Error(`couldn't get its signature (HTTP ${res.status})`)
+  const env = (await res.json()) as { signed?: unknown; signature?: unknown; key?: unknown }
+  const pk = typeof env.key === 'string' ? RELEASE_KEYS[env.key] : undefined
+  if (!pk || typeof env.signed !== 'string' || typeof env.signature !== 'string') throw new Error("it isn't signed")
+  const key = createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: Buffer.from(pk, 'base64').toString('base64url') }, format: 'jwk' })
+  if (!verify(null, Buffer.from(env.signed, 'utf8'), key, Buffer.from(env.signature, 'base64'))) {
+    throw new Error("its signature doesn't match")
+  }
+  const manifest = JSON.parse(env.signed) as { product?: string; version?: string; files?: Record<string, string> }
+  if (manifest.product !== 'pc' || manifest.version !== version) throw new Error("it isn't signed for this version")
+  const hash = await sha512File(file)
+  if (!Object.values(manifest.files ?? {}).includes(hash)) throw new Error("the download doesn't match its signature")
+}
 
 function setStatus(next: UpdateStatus): void {
   status = next
@@ -76,7 +121,7 @@ export function registerUpdaterIpc(): void {
     // `isSilentInstall=true` runs the installer with the standard NSIS `/S`
     // flag instead — no UI at all — and `isForceRunAfter=true` relaunches
     // the app automatically once it's done, so the whole thing is hands-off.
-    if (status.state === 'downloaded') autoUpdater.quitAndInstall(true, true)
+    if (status.state === 'downloaded' && status.version && status.version === verifiedVersion) autoUpdater.quitAndInstall(true, true)
   })
 }
 
@@ -89,13 +134,16 @@ export function registerUpdaterIpc(): void {
  */
 export function initAutoUpdater(): void {
   autoUpdater.autoDownload = true
-  autoUpdater.autoInstallOnAppQuit = true
+  // Turned on per update, once its download has passed verifyUpdate().
+  autoUpdater.autoInstallOnAppQuit = false
   applyChannel()
 
   autoUpdater.on('checking-for-update', () => {
     setStatus({ state: 'checking', version: null, error: null, progressPercent: null })
   })
   autoUpdater.on('update-available', (info) => {
+    autoUpdater.autoInstallOnAppQuit = false
+    verifiedVersion = null
     setStatus({ state: 'downloading', version: info.version, error: null, progressPercent: 0 })
   })
   autoUpdater.on('update-not-available', () => {
@@ -110,7 +158,23 @@ export function initAutoUpdater(): void {
     })
   })
   autoUpdater.on('update-downloaded', (info) => {
-    setStatus({ state: 'downloaded', version: info.version, error: null, progressPercent: 100 })
+    autoUpdater.autoInstallOnAppQuit = false
+    verifiedVersion = null
+    setStatus({ state: 'downloading', version: info.version, error: null, progressPercent: 100 })
+    verifyUpdate(info.version, info.downloadedFile)
+      .then(() => {
+        verifiedVersion = info.version
+        autoUpdater.autoInstallOnAppQuit = true
+        setStatus({ state: 'downloaded', version: info.version, error: null, progressPercent: 100 })
+      })
+      .catch((error) => {
+        setStatus({
+          state: 'error',
+          version: null,
+          error: `Update ${info.version} wasn't installed: ${error instanceof Error ? error.message : String(error)}`,
+          progressPercent: null
+        })
+      })
   })
   autoUpdater.on('error', (error) => {
     setStatus({ state: 'error', version: null, error: error.message, progressPercent: null })
