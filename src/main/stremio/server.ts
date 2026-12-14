@@ -37,14 +37,14 @@ export async function ensureStremioServer(): Promise<StremioServerStatus> {
   if (!installDir) {
     return {
       available: false,
-      reason: 'Stremio desktop app not found (its bundled torrent engine is what plays infoHash-based streams)'
+      reason: 'Torrent engine not found on this PC, so torrent sources can\'t play here. Direct-link sources still work.'
     }
   }
 
   const runtimePath = join(installDir, 'stremio-runtime.exe')
   const serverScript = join(installDir, 'server.js')
   if (!existsSync(runtimePath) || !existsSync(serverScript)) {
-    return { available: false, reason: `Stremio install found at ${installDir} but its runtime files are missing` }
+    return { available: false, reason: `Torrent engine found at ${installDir} but its files are missing` }
   }
 
   serverProcess = spawn(runtimePath, [serverScript], {

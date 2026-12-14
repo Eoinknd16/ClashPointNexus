@@ -35,7 +35,7 @@ function builtInId(folder: string): string | null {
 /** One line for each official theme on the Market cards. */
 const THEME_BLURBS: Record<string, string> = {
   Nexus: 'The default: full-screen art and one row at a time.',
-  Classic: 'Every row on screen at once, like Stremio.',
+  Classic: 'Every row on screen at once.',
   'Crimson-Cinema': 'Black and red, wide artwork, one row under the art.',
   'Crimson-Spotlight': 'Huge backdrop with the row centred under it.',
   'Crimson-Channels': 'Crimson with the row names down the side.',

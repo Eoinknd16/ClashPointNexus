@@ -7,7 +7,7 @@ Free, no ads, built in the open.
 ## What it does
 
 - Full Steam library with native controller navigation, so you're not stuck fighting Steam Input for games that already have their own controller support
-- TV and streaming through Stremio-compatible addons (Torrentio, subtitles, metadata/ratings)
+- TV and streaming through community addons (Torrentio, subtitles, metadata/ratings)
 - A custom TV homepage you build yourself, picking shows, movies, and addon catalogs and laying them out how you want
 - Launch any Windows app or game from the same interface
 - Mouse Mode: control the rest of Windows, outside of Nexus, entirely with a controller

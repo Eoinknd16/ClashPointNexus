@@ -48,7 +48,7 @@ async function call<T>(method: string, body: Record<string, unknown>, timeoutMs 
       signal: ctl.signal
     })
     const j = (await r.json()) as { result?: T; error?: { message?: string } }
-    if (j.error) throw new Error(j.error.message || 'Stremio error')
+    if (j.error) throw new Error(j.error.message || 'Sign-in error')
     return j.result as T
   } finally {
     clearTimeout(t)
@@ -62,7 +62,7 @@ export function accountInfo(): { email: string | null } {
 
 export async function login(email: string, password: string): Promise<{ email: string }> {
   const r = await call<{ authKey: string }>('login', { type: 'Login', email, password, facebook: false })
-  if (!r?.authKey) throw new Error('Stremio didn’t accept that')
+  if (!r?.authKey) throw new Error('The account didn’t accept that')
   account = { authKey: r.authKey, email }
   writeFileSync(accountPath(), JSON.stringify(account, null, 2))
   return { email }
