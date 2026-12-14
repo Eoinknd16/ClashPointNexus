@@ -188,6 +188,8 @@ export interface LauncherApi {
     getTracks: (type: CatalogType, id: string) => Promise<SubtitleTrack[]>
   }
   updater: {
+    getChannel: () => Promise<'stable' | 'beta'>
+    setChannel: (channel: 'stable' | 'beta') => Promise<'stable' | 'beta'>
     getStatus: () => Promise<UpdateStatus>
     getVersion: () => Promise<string>
     check: () => Promise<void>

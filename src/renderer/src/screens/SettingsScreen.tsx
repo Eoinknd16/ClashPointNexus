@@ -150,6 +150,7 @@ export function SettingsScreen(): JSX.Element {
   const [steamId64, setSteamId64] = useState('')
   const [appVersion, setAppVersion] = useState('')
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null)
+  const [updateChannel, setUpdateChannel] = useState<'stable' | 'beta'>('stable')
   const [globalInputStatus, setGlobalInputStatus] = useState<GlobalInputStatus | null>(null)
   const [pairingInfo, setPairingInfo] = useState<RemotePairingInfo | null>(null)
   const [wolStatus, setWolStatus] = useState<WolStatus | null>(null)
@@ -214,6 +215,7 @@ export function SettingsScreen(): JSX.Element {
     window.api.stremioAccount.get().then((a) => setStremioAccount(a.email)).catch(() => {})
     window.api.updater.getVersion().then(setAppVersion).catch(() => {})
     window.api.updater.getStatus().then(setUpdateStatus).catch(() => {})
+    window.api.updater.getChannel().then(setUpdateChannel).catch(() => {})
     window.api.globalInput.getStatus().then(setGlobalInputStatus).catch(() => {})
     window.api.settings.getStartup().then(setStartupSettings).catch(() => {})
     window.api.settings.getUiScale().then(setUiScaleState).catch(() => {})
@@ -329,6 +331,15 @@ export function SettingsScreen(): JSX.Element {
     },
 
     { id: 'appVersion', kind: 'info', label: `Version ${appVersion}`, category: 'app' },
+    {
+      id: 'updateChannel',
+      kind: 'action',
+      label:
+        updateChannel === 'beta'
+          ? 'Update channel: Beta, every new version (press for Stable)'
+          : 'Update channel: Stable, tested versions only (press for Beta)',
+      category: 'app'
+    },
     {
       id: 'checkForUpdates',
       kind: 'action',
@@ -974,6 +985,19 @@ export function SettingsScreen(): JSX.Element {
       void doUninstallPlugin(id)
     } else if (row.id === 'checkForUpdates') {
       doCheckForUpdates()
+    } else if (row.id === 'updateChannel') {
+      const next = updateChannel === 'beta' ? 'stable' : 'beta'
+      window.api.updater
+        .setChannel(next)
+        .then((c) => {
+          setUpdateChannel(c)
+          setMessage(
+            c === 'beta'
+              ? 'Beta on: you get every new version as soon as it is made'
+              : 'Stable: you keep this version until stable catches up'
+          )
+        })
+        .catch(() => {})
     } else if (row.id === 'toggleStartup') {
       void doToggleStartup()
     } else if (row.id === 'uiScale') {

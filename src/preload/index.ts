@@ -79,6 +79,8 @@ const api: LauncherApi = {
   updater: {
     getStatus: () => ipcRenderer.invoke('updater:getStatus'),
     getVersion: () => ipcRenderer.invoke('updater:getVersion'),
+    getChannel: () => ipcRenderer.invoke('updater:getChannel'),
+    setChannel: (channel: 'stable' | 'beta') => ipcRenderer.invoke('updater:setChannel', channel),
     check: () => ipcRenderer.invoke('updater:check'),
     quitAndInstall: () => ipcRenderer.invoke('updater:quitAndInstall'),
     onStatus: (callback) => {
