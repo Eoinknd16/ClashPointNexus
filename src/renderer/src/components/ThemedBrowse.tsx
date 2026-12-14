@@ -275,7 +275,7 @@ function Crate(p: Inner): JSX.Element {
           <Buttons p={p} i={i} fill="bg-accent text-black" />
         </div>
       </div>
-      <div className="mt-auto flex gap-3 overflow-hidden pb-2" style={{ perspective: '1200px' }}>
+      <div className="-mx-1.5 mt-auto flex gap-3 overflow-hidden px-1.5 pb-2 pt-1.5" style={{ perspective: '1200px' }}>
         <div className="flex gap-3 transition-transform duration-300" style={{ transform: `translateX(${-Math.max(0, i - 4) * 142}px)` }}>
           {row.items.slice(0, 30).map((it, k) => (
             <button
@@ -515,7 +515,9 @@ export function ClassicRows(p: Props & { wideRows?: Set<number> }): JSX.Element 
         return (
           <div key={r.key} className="flex flex-col gap-3" ref={(el) => { if (rk === p.rowIndex && el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }}>
             <span className="text-2xl font-extrabold">{r.label}</span>
-            <div className="flex gap-4 overflow-hidden p-1">
+            {/* The row clips its overflow, so it keeps room on every side for the focused card's
+                5% growth and 3px ring (p-3), and -mx-3 keeps the posters lined up with the label. */}
+            <div className="-mx-3 flex gap-4 overflow-hidden p-3">
               {r.items.slice(first, first + 12).map((it, kk) => {
                 const k = first + kk
                 const on = p.active && rk === p.rowIndex && k === p.colIndex
