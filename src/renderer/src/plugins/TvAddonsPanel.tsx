@@ -329,8 +329,8 @@ export function TvAddonsPanel({ onClose }: { onClose: () => void }): JSX.Element
           </header>
           <p className="-mt-4 text-sm text-muted">
             {communityAddons.length > 0
-              ? `${filteredCommunityAddons.length} of ${communityAddons.length} addons from Stremio's public collection`
-              : "Stremio's public addon collection, the same one its own Community Addons board uses."}
+              ? `${filteredCommunityAddons.length} of ${communityAddons.length} addons from the public addon collection`
+              : 'The public addon collection, the same one the Community Addons board uses.'}
           </p>
 
           {communityAddonsLoading ? (
@@ -381,7 +381,7 @@ export function TvAddonsPanel({ onClose }: { onClose: () => void }): JSX.Element
           </header>
           <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-5">
             <p className="px-1 text-sm text-muted">
-              These are queried directly over the open Stremio addon protocol, no Stremio app or account needed.
+              These are queried directly over the open addon protocol, no other app or account needed.
               Debridio and similar debrid-backed addons generate a personalized URL on their own site; paste that in
               below.
             </p>
@@ -402,7 +402,7 @@ export function TvAddonsPanel({ onClose }: { onClose: () => void }): JSX.Element
                   >
                     <Store className="h-4 w-4 shrink-0 text-accent" />
                     <span className="font-medium">Browse Addon Store</span>
-                    <span className="text-xs text-muted">Search & install from Stremio's public collection</span>
+                    <span className="text-xs text-muted">Search & install from the public addon collection</span>
                   </div>
                 )
               }

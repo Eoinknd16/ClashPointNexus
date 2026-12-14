@@ -108,8 +108,8 @@ const FIELD_LABELS: Record<string, string> = {
   steamId64: 'Steam ID64',
   omdbApiKey: 'OMDb API Key',
   tmdbApiKey: 'TMDb API Key',
-  stremioEmail: 'Stremio email',
-  stremioPassword: 'Stremio password (not saved)',
+  stremioEmail: 'Addon account email',
+  stremioPassword: 'Addon account password (not saved)',
   createThemeName: 'New Theme Name'
 }
 
@@ -522,22 +522,22 @@ export function SettingsScreen(): JSX.Element {
           }
         ])),
 
-    header('stremioHeader', 'Stremio account', 'streaming'),
+    header('stremioHeader', 'Addon account', 'streaming'),
     {
       id: 'stremioStatus',
       kind: 'info',
       category: 'streaming',
       label: stremioAccount
         ? `Signed in as ${stremioAccount}. Stop something on the TV or phone and carry on here at the same point, and the other way round.`
-        : 'Sign in with your Stremio account so films and shows carry on where you left off on the TV and phone. Only Stremio\u2019s login key is kept, never your password.',
+        : 'Sign in with your addon account so films and shows carry on where you left off on the TV and phone. Only its login key is kept, never your password.',
       icon: stremioAccount ? Check : undefined
     },
     ...(stremioAccount
-      ? [{ id: 'stremioLogout', kind: 'action' as const, category: 'streaming', label: 'Sign out of Stremio' }]
+      ? [{ id: 'stremioLogout', kind: 'action' as const, category: 'streaming', label: 'Sign out' }]
       : [
-          { id: 'stremioEmail', kind: 'field' as const, label: 'Stremio email', category: 'streaming', value: stremioEmail },
-          { id: 'stremioPassword', kind: 'field' as const, label: 'Stremio password', category: 'streaming', value: stremioPassword, masked: true },
-          { id: 'stremioLogin', kind: 'action' as const, category: 'streaming', label: 'Sign in to Stremio' }
+          { id: 'stremioEmail', kind: 'field' as const, label: 'Email', category: 'streaming', value: stremioEmail },
+          { id: 'stremioPassword', kind: 'field' as const, label: 'Password', category: 'streaming', value: stremioPassword, masked: true },
+          { id: 'stremioLogin', kind: 'action' as const, category: 'streaming', label: 'Sign in' }
         ]),
 
     header('whereToWatch', 'Where to Watch', 'streaming'),
@@ -958,21 +958,21 @@ export function SettingsScreen(): JSX.Element {
       void doSteamSignIn()
     } else if (row.id === 'stremioLogin') {
       if (!stremioEmail || !stremioPassword) {
-        setMessage('Enter your Stremio email and password first')
+        setMessage('Enter your email and password first')
       } else {
-        setMessage('Signing in to Stremio...')
+        setMessage('Signing in...')
         void window.api.stremioAccount.login(stremioEmail, stremioPassword).then((r) => {
           setStremioPassword('')
           if (r.ok) {
             setStremioAccount(r.email)
-            setMessage('Signed in to Stremio')
-          } else setMessage(`Stremio sign-in failed: ${r.error}`)
+            setMessage('Signed in to your addon account')
+          } else setMessage(`Sign-in failed: ${r.error}`)
         })
       }
     } else if (row.id === 'stremioLogout') {
       void window.api.stremioAccount.logout().then(() => {
         setStremioAccount(null)
-        setMessage('Signed out of Stremio')
+        setMessage('Signed out of your addon account')
       })
     } else if (row.id === 'openTvAddonsPlugin') {
       setActivePlugin('tvAddons')
