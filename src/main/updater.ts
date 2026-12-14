@@ -1,8 +1,32 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import { autoUpdater } from 'electron-updater'
+import { existsSync, readFileSync, writeFileSync } from 'fs'
+import { join } from 'path'
 import type { UpdateStatus } from '@shared/updateTypes'
 
 const isDev = !app.isPackaged
+
+/**
+ * Update channel: 'stable' (default) only gets releases promoted to stable on GitHub;
+ * 'beta' gets every release, including pre-releases that haven't been promoted yet.
+ */
+export type UpdateChannel = 'stable' | 'beta'
+function channelFile(): string {
+  return join(app.getPath('userData'), 'update-channel.json')
+}
+export function getChannel(): UpdateChannel {
+  try {
+    if (existsSync(channelFile())) return JSON.parse(readFileSync(channelFile(), 'utf8')).channel === 'beta' ? 'beta' : 'stable'
+  } catch {
+    // fall through to stable
+  }
+  return 'stable'
+}
+function applyChannel(): void {
+  autoUpdater.allowPrerelease = getChannel() === 'beta'
+  // Going back to stable keeps the newer beta installed until stable catches up.
+  autoUpdater.allowDowngrade = false
+}
 
 let status: UpdateStatus = { state: 'idle', version: null, error: null, progressPercent: null }
 
@@ -18,6 +42,14 @@ function setStatus(next: UpdateStatus): void {
 export function registerUpdaterIpc(): void {
   ipcMain.handle('updater:getStatus', () => status)
   ipcMain.handle('updater:getVersion', () => app.getVersion())
+  ipcMain.handle('updater:getChannel', () => getChannel())
+  ipcMain.handle('updater:setChannel', async (_e, channel: UpdateChannel) => {
+    const c: UpdateChannel = channel === 'beta' ? 'beta' : 'stable'
+    writeFileSync(channelFile(), JSON.stringify({ channel: c }))
+    applyChannel()
+    if (!isDev) autoUpdater.checkForUpdates().catch(() => {})
+    return c
+  })
 
   ipcMain.handle('updater:check', async () => {
     if (isDev) {
@@ -26,6 +58,7 @@ export function registerUpdaterIpc(): void {
     }
     setStatus({ state: 'checking', version: null, error: null, progressPercent: null })
     try {
+      applyChannel()
       await autoUpdater.checkForUpdates()
     } catch (error) {
       setStatus({
@@ -57,6 +90,7 @@ export function registerUpdaterIpc(): void {
 export function initAutoUpdater(): void {
   autoUpdater.autoDownload = true
   autoUpdater.autoInstallOnAppQuit = true
+  applyChannel()
 
   autoUpdater.on('checking-for-update', () => {
     setStatus({ state: 'checking', version: null, error: null, progressPercent: null })

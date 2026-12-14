@@ -1,8 +1,8 @@
 name: Release
 
-# Builds a Windows installer and publishes it as a GitHub Release --
-# electron-updater (running in every installed copy of the app) checks that
-# release feed on startup and self-updates automatically.
+# Builds a Windows installer and publishes it as a BETA (GitHub pre-release): only PCs on the
+# Beta channel get it. "Promote to stable" (Actions tab) makes it the stable release that
+# everyone else gets.
 #
 # Runs when a tag like v0.3.2 is pushed, when main changes (only if
 # package.json's version hasn't been released yet), or by hand from the
