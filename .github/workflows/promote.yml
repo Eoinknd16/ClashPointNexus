@@ -1,0 +1,36 @@
+name: Promote to stable
+
+# Makes a beta build the stable release: PCs on the Stable channel update to it, and the
+# website's download link (releases/latest) starts serving it. Run it from the Actions tab:
+# leave the version empty for the newest beta, or type one such as 0.4.6.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to promote (empty = newest beta)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Promote
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANT: ${{ inputs.version }}
+        run: |
+          set -e
+          R="${{ github.repository }}"
+          if [ -n "$WANT" ]; then
+            TAG=$(gh release list -R "$R" --limit 100 --json tagName --jq '.[].tagName' | grep -E "v${WANT#v}\$" | head -1)
+          else
+            TAG=$(gh release list -R "$R" --limit 100 --json tagName,isPrerelease,createdAt --jq '[.[] | select(.isPrerelease)] | sort_by(.createdAt) | last | .tagName')
+          fi
+          if [ -z "$TAG" ] || [ "$TAG" = "null" ]; then echo "No matching beta found."; exit 1; fi
+          gh release edit "$TAG" -R "$R" --prerelease=false --latest
+          echo "Promoted $TAG to stable." >> "$GITHUB_STEP_SUMMARY"
+          echo "Promoted $TAG to stable."
